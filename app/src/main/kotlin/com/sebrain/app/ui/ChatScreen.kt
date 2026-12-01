@@ -129,7 +129,7 @@ fun ChatScreen(state: AppState, modifier: Modifier = Modifier) {
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
         }
         if (state.messages.isEmpty() && state.chatProblem == null && !noChatModel) {
-            EmptyState("Ask about your notes: SeBrain answers from them and from how they are linked.\nSay “make a note about…” to save an answer, linked to related notes.\n\nChats are saved, encrypted, under Chats. Everything runs on this phone.")
+            EmptyState("Ask about your notes: SeBrain answers from them and from how they are linked.\nSay “make a note about…” to save an answer, linked to related notes.\n\nChats are saved, encrypted, under Chats. With the phone\u2019s own model, nothing you ask leaves the phone.")
         }
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),

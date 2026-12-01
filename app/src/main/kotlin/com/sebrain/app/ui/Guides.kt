@@ -61,6 +61,8 @@ val GUIDES = listOf(
         """
         Your notes, chats and search index are encrypted on this phone. SeBrain has no analytics and no crash reporting.
 
+        SeBrain uses the internet for two things only: downloading the models you choose, and, if you set one up, talking to an external AI provider. All connections are HTTPS.
+
         You can add an external AI provider in Profile › Settings. By default only what you type is sent to it. A note is sent only when you attach it, and you see the request before it leaves.
 
         **Require Tailscale** makes every connection go through your tailnet, and nothing connects while Tailscale is off.

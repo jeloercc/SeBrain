@@ -63,7 +63,7 @@ private fun ProfileHome(onPage: (ProfilePage) -> Unit, modifier: Modifier) {
     ) {
         SectionLabel("Profile")
         Text(
-            "${android.os.Build.MODEL} · ${ZoneId.systemDefault().id} · everything stays on this phone",
+            "${android.os.Build.MODEL} · ${ZoneId.systemDefault().id} · your notes stay on this phone",
             style = MaterialTheme.typography.bodySmall,
             color = Palette.Dim,
             modifier = Modifier.padding(top = 6.dp, bottom = 16.dp),

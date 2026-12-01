@@ -279,7 +279,7 @@ private fun EmptyVaultState(onNewNote: () -> Unit, onImport: () -> Unit) {
         Column(Modifier.padding(20.dp)) {
             Text("No notes yet", style = MaterialTheme.typography.titleMedium, color = Palette.Bone)
             Text(
-                "Start with a local note or import Markdown. Nothing leaves this device.",
+                "Start with a local note or import Markdown. Your notes stay on this phone, encrypted.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),
