@@ -13,6 +13,7 @@ Two independent checks. Each one answers a different question:
 | --- | --- |
 | Package name | `com.sebrain.app` |
 | Signing certificate SHA-256 | `6e9367f802e17fcfa7c41dc86fbfabe1d018af07c4aa653bd0a858df0fa201bf` |
+| SeBrain 0.2.0 APK (`sebrain-0.2.0-arm64-v8a.apk`) SHA-256 | `6ecc1e466d9965aa6f9dce92874bc83813482bf623523024509990647f3ab58b` |
 | SeBrain 0.1.1 APK (`sebrain-0.1.1-arm64-v8a.apk`) SHA-256 | `10c0d026eed4717f3cab9368ee38ca79cb451f9523ffb5d45117dd1ea3d8ce90` |
 | SeBrain 0.1.0 APK (`sebrain-0.1.0-arm64-v8a.apk`) SHA-256 | `a7ff4f8f51bf69d1d23651d1955bd53a9b163176714995300766bb4aba53c64c` |
 

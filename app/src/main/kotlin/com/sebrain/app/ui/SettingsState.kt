@@ -82,9 +82,11 @@ class SettingsState(private val app: SeBrainApp, private val gateway: TailnetGat
         idleMinutes = minutes
     }
 
+    /** Switching to Strict deletes the locked-phone queue; its captures stay in the vault. */
     fun updateInboxMode(mode: InboxMode) {
         InboxSettings.setMode(app, mode)
         inboxMode = mode
+        if (mode == InboxMode.STRICT) app.background({ app.queue.clear() }) {}
     }
 
     companion object {

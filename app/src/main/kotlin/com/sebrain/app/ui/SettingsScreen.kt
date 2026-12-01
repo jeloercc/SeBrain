@@ -103,13 +103,14 @@ fun InboxModeChoice(selected: InboxMode, onSelect: (InboxMode) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChoiceRow(
             title = "Balanced (recommended)",
-            subtitle = "Shares are saved encrypted, even when the phone is locked. SeBrain may prepare them before you unlock.",
+            subtitle = "While the phone charges locked (overnight), SeBrain prepares suggestions for new shares without opening your vault. " +
+                "Until a share is prepared, normally one night, SeBrain itself can read it while the phone is locked.",
             selected = selected == InboxMode.BALANCED,
             onSelect = { onSelect(InboxMode.BALANCED) },
         )
         ChoiceRow(
             title = "Strict",
-            subtitle = "Shares are saved encrypted, and can only be opened after you unlock the phone.",
+            subtitle = "Shares can only be opened after you unlock the phone, so suggestions are prepared only while it is unlocked.",
             selected = selected == InboxMode.STRICT,
             onSelect = { onSelect(InboxMode.STRICT) },
         )

@@ -49,10 +49,11 @@ You can also download models inside the app, under **MODELS**.
 - With the phone's own model, nothing you ask leaves the phone, and the assistant works offline.
 - No analytics, telemetry or crash reporting. Screenshots are blocked by default, and the keyboard is told not to learn from what you type.
 - Optional: Profile › Settings › Require Tailscale makes every connection go through your tailnet.
+- **Processing while locked (Balanced mode, the default):** while the phone charges locked, SeBrain prepares suggestions for new shares. The vault never opens while the phone is locked; its key cannot be used then. Shares not yet prepared (normally one night, at most 7 days) stay encrypted on the phone, but SeBrain's own process can read them while locked; the results are encrypted to a key that only works after you unlock, and are added to the vault then. Strict mode (Profile › Settings) turns this off.
 
 ## Known limitations
 
-- **Background extraction runs only while the phone is unlocked and charging, and SeBrain is not on screen.** The vault's key is never used while the phone is locked, so nothing is processed overnight while locked.
+- **Background extraction needs the phone to be charging, and SeBrain not on screen.** In Balanced mode (the default) it also runs while the phone is locked, without opening the vault; in Strict mode only while unlocked. See "Privacy and network" for what that exposes.
 - The small on-device model can still make mistakes; answers about your own life cite the notes they come from so you can check them.
 - Saving notes from the assistant goes through a review screen; the model does not write to the vault by itself.
 - arm64 Pixel 10 builds only; no Play Store release.

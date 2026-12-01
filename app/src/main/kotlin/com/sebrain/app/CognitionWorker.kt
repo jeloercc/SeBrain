@@ -3,6 +3,7 @@
 
 package com.sebrain.app
 
+import android.app.KeyguardManager
 import android.content.Context
 import android.os.PowerManager
 import android.util.Log
@@ -14,15 +15,13 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
-import com.sebrain.app.profile.DeviceSpec
-import com.sebrain.app.profile.ModelAdvisor
 import com.sebrain.cognition.CognitionBudget
 import com.sebrain.cognition.Extraction
 import com.sebrain.core.crypto.VaultKeyException
 import com.sebrain.core.vault.ExtractionStore
 import com.sebrain.core.vault.VaultSessionClosingException
 import java.time.Instant
-import java.time.ZoneId
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -31,8 +30,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * the vault's `extraction` table (docs/design-cognition-worker.md, with the decisions of
  * docs/proposal-cognition-worker-gaps.md, approved 2026-11-20).
  *
- * - Runs only while charging with the battery not low, and only while the vault can open
- *   (screen on, unlocked): the vault key is never unwrapped while locked. Otherwise it ends at
+ * - Runs only while charging with the battery not low. While the vault can open (screen on,
+ *   unlocked) it first merges the outbox, then extracts pending captures from the vault.
+ * - While the phone is locked, in Balanced mode only, it runs [LockedCognitionRun] instead:
+ *   captures from the queue go to the encrypted outbox and the vault stays closed (its key is
+ *   never unwrapped while locked). In Strict mode, or unlocked with the screen off, it ends at
  *   once, with nothing done.
  * - Makes way for the user: it does nothing while the app is on screen, and opening the app
  *   stops the capture in progress, which stays pending.
@@ -78,6 +80,8 @@ class CognitionWorker(context: Context, params: WorkerParameters) : Worker(conte
 
     /** Runs until the budget, the inbox or the vault ends it; true if the user's return cut it short. */
     private fun run(): Boolean {
+        if (vault { } == null) return runLocked()
+        app.mergeOutbox()
         val start = System.nanoTime()
         Log.i(TAG, "cognition run start")
         val counts = Counts()
@@ -121,6 +125,18 @@ class CognitionWorker(context: Context, params: WorkerParameters) : Worker(conte
         return ending == Step.YIELDED.name
     }
 
+    /** The vault cannot open: the locked path in Balanced mode, otherwise nothing. True if it yielded. */
+    private fun runLocked(): Boolean {
+        val locked = app.getSystemService(KeyguardManager::class.java).isDeviceLocked
+        if (!locked || !app.balancedMode()) {
+            Log.i(TAG, "cognition run ending=VAULT_CLOSED deviceLocked=$locked")
+            return false
+        }
+        val ending = LockedCognitionRun(app) { isStopped }.run()
+        if (ending in BUDGET_ENDINGS) chain(applicationContext)
+        return ending == "YIELDED"
+    }
+
     /**
      * One capture, on the chat thread, logged on one line: its row id (a number, never content),
      * how it ended and how long it took, model load included. With these lines a run's total can
@@ -143,14 +159,10 @@ class CognitionWorker(context: Context, params: WorkerParameters) : Worker(conte
         val pending = vault { ExtractionStore(it).pending(1) }?.firstOrNull()
             ?: return if (vault { } == null) Step.VAULT_CLOSED else Step.EMPTY
         report(pending.id, "started")
-        val model = ensureModel() ?: return Step.NO_MODEL.also { report(pending.id, "no_model") }
+        val model = CognitionModel.ensure(app) ?: return Step.NO_MODEL.also { report(pending.id, "no_model") }
         val result = try {
-            Extraction.extract(pending.text, Instant.parse(pending.capturedAt), zone(pending.timeZone)) { message ->
-                val reply = app.chat.structured(Extraction.SYSTEM, message, Extraction.SCHEMA, Extraction.MAX_TOKENS, Extraction::inWhitespaceLoop)
-                if (reply.cancelled) throw Yield()
-                Extraction.Reply(reply.text, reply.cut)
-            }
-        } catch (e: Yield) {
+            CognitionModel.extract(app, pending.text, pending.capturedAt, pending.timeZone)
+        } catch (e: CognitionModel.Yield) {
             report(pending.id, "yielded")
             return Step.YIELDED
         } catch (e: Exception) {
@@ -175,6 +187,8 @@ class CognitionWorker(context: Context, params: WorkerParameters) : Worker(conte
             }
         }
         if (saved == null) report(pending.id, "vault_closed")
+        // Extracted: its queue entry, if any, is no longer needed.
+        if (saved != null) runCatching { app.queue.remove(UUID.fromString(pending.segmentId)) }
         return if (saved == null) Step.VAULT_CLOSED else Step.DONE
     }
 
@@ -187,23 +201,9 @@ class CognitionWorker(context: Context, params: WorkerParameters) : Worker(conte
         null
     }
 
-    /** The loaded model, or the one recommended for this phone; its file name, or null if none loads. */
-    private fun ensureModel(): String? {
-        app.chat.loaded?.let { return it.fileName }
-        for (model in ModelAdvisor.preferred(DeviceSpec.current(app), app.chat.languageModels())) {
-            if (runCatching { app.chat.load(model) }.isSuccess) return model.fileName
-        }
-        return null
-    }
-
-    private fun zone(id: String): ZoneId = runCatching { ZoneId.of(id) }.getOrDefault(ZoneId.of("UTC"))
-
     private fun thermalStatus(): Int = app.getSystemService(PowerManager::class.java).currentThermalStatus
 
     private fun elapsedMs(since: Long) = (System.nanoTime() - since) / NANOS_PER_MS
-
-    /** The user opened the app during an extraction. */
-    private class Yield : RuntimeException()
 
     companion object {
         private const val TAG = "SEBRAIN_COGNITION"

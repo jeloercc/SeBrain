@@ -13,7 +13,7 @@ import org.json.JSONArray
  */
 class ExtractionStore(private val db: SQLiteDatabase) {
     /** A capture waiting for extraction, with what the prompt needs. */
-    data class Pending(val id: Long, val text: String, val capturedAt: String, val timeZone: String, val attempts: Int)
+    data class Pending(val id: Long, val text: String, val capturedAt: String, val timeZone: String, val attempts: Int, val segmentId: String)
 
     data class Extracted(
         val people: List<String>,
@@ -27,12 +27,12 @@ class ExtractionStore(private val db: SQLiteDatabase) {
 
     /** Oldest first, so a backlog is worked through in capture order. */
     fun pending(limit: Int): List<Pending> = db.rawQuery(
-        "SELECT id, text, captured_at, time_zone, extraction_attempts FROM capture " +
+        "SELECT id, text, captured_at, time_zone, extraction_attempts, segment_id FROM capture " +
             "WHERE extraction_status = '$STATUS_PENDING' AND source NOT IN ('${NoteStore.SOURCE_NOTE}', '${NoteStore.SOURCE_VAULT}') " +
             "ORDER BY id LIMIT ?",
         limit as Any,
     ).use { c ->
-        generateSequence { if (c.moveToNext()) Pending(c.getLong(0), c.getString(1), c.getString(2), c.getString(3), c.getInt(4)) else null }.toList()
+        generateSequence { if (c.moveToNext()) Pending(c.getLong(0), c.getString(1), c.getString(2), c.getString(3), c.getInt(4), c.getString(5)) else null }.toList()
     }
 
     /** Stores a valid extraction; [attempts] 2 means it took the retry. One transaction. */
@@ -59,6 +59,16 @@ class ExtractionStore(private val db: SQLiteDatabase) {
     ).use { c ->
         if (!c.moveToFirst()) null else Extracted(list(c.getString(0)), list(c.getString(1)), list(c.getString(2)), list(c.getString(3)), c.getString(4), c.getString(5), c.getString(6))
     }
+
+    /** The id and extraction status of the capture imported from [segmentId], or null if there is none. */
+    fun statusBySegment(segmentId: String): Pair<Long, String>? = db.rawQuery(
+        "SELECT id, extraction_status FROM capture WHERE segment_id = ?", arrayOf(segmentId),
+    ).use { c -> if (c.moveToFirst()) c.getLong(0) to c.getString(1) else null }
+
+    /** How many captures have each extraction status. Counts only, for logs. */
+    fun countsByStatus(): Map<String, Int> = db.rawQuery(
+        "SELECT extraction_status, COUNT(*) FROM capture GROUP BY extraction_status",
+    ).use { c -> generateSequence { if (c.moveToNext()) c.getString(0) to c.getInt(1) else null }.toMap() }
 
     /** The status and failure code of a capture, for tests and diagnostics. */
     fun statusOf(id: Long): Pair<String, String?>? = db.rawQuery(

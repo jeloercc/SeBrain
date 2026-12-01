@@ -24,12 +24,32 @@ class KeystoreKeysTest {
     private val strict = InboxKey(InboxMode.STRICT, suffix)
     private val balanced = InboxKey(InboxMode.BALANCED, suffix)
     private val dedup = DedupKey("test_dedup$suffix")
+    private val outbox = OutboxKey(suffix)
 
     @After
     fun tearDown() {
         strict.delete()
         balanced.delete()
         dedup.delete()
+        outbox.delete()
+    }
+
+    /** K_outbox: StrongBox, read without being created, and entries round-trip while unlocked. */
+    @Test
+    fun outboxKeyIsStrongBoxAndReadsItsEntries() {
+        assertNull("the locked path never creates the key", outbox.publicKeyOrNull())
+        val public = outbox.publicKey()
+        assertEquals(KeyProperties.SECURITY_LEVEL_STRONGBOX, outbox.securityLevel())
+        assertArrayEquals(public.encoded, outbox.publicKeyOrNull()!!.encoded)
+        val id = UUID.randomUUID()
+        val blob = OutboxEntryCodec.encrypt("result".toByteArray(), public, outbox.keyId, id)
+        val parsed = OutboxEntryCodec.decrypt(blob) { _, peer -> outbox.agree(peer) }
+        assertArrayEquals("result".toByteArray(), parsed.payload)
+        assertEquals(id, parsed.segmentId)
+        outbox.delete()
+        assertThrows(VaultKeyException.OutboxKeyMissing::class.java) {
+            OutboxEntryCodec.decrypt(blob) { _, peer -> outbox.agree(peer) }
+        }
     }
 
     private fun sha256(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray())

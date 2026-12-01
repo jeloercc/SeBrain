@@ -10,6 +10,7 @@ import com.sebrain.core.crypto.VaultKeyException
 import com.sebrain.core.vault.CaptureRecord
 import com.sebrain.core.vault.CaptureStore
 import com.sebrain.core.vault.ChunkStore
+import com.sebrain.core.vault.NoteStore
 import com.sebrain.core.vault.VaultSession
 import com.sebrain.core.vault.VaultSessionClosingException
 import java.io.File
@@ -18,14 +19,20 @@ import java.security.PublicKey
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 
 /**
- * Moves inbox segments into the vault, without AI. A segment is deleted only after its capture
- * is committed, so the import can stop at any point and be repeated.
+ * Moves inbox segments into the vault, without AI. A segment leaves the inbox only after its
+ * capture is committed, so the import can stop at any point and be repeated.
+ *
+ * In Balanced mode a new capture's segment, still encrypted, moves to the [queue] instead of
+ * being deleted, so the capture can be extracted while the phone is locked ([LockedCognition]).
  */
 class InboxImporter(
     private val inboxDir: File,
     private val session: VaultSession,
     private val agree: (Byte, PublicKey) -> ByteArray = InboxKey::agree,
     private val indexer: NoteIndexer = NoteIndexer(),
+    private val queue: CognitionQueue? = null,
+    /** Whether a segment written with this K_inbox key id goes to the [queue]. */
+    private val queueFor: (Byte) -> Boolean = { false },
 ) {
     data class Result(
         val imported: Int,
@@ -60,7 +67,7 @@ class InboxImporter(
             // Checked before decrypting anything, so no plaintext is produced if the vault is unavailable.
             session.withDatabase { }
             for (file in pending) {
-                val record = try {
+                val read = try {
                     read(file)
                 } catch (e: VaultKeyException.InboxKeyMissing) {
                     null
@@ -71,13 +78,19 @@ class InboxImporter(
                 } catch (e: IllegalArgumentException) {
                     null
                 }
-                if (record == null) {
+                if (read == null) {
                     quarantine(file)
                     quarantined++
                     continue
                 }
-                if (session.withDatabase { db -> store(db, record) }) imported++ else duplicates++
-                file.delete()
+                val (record, keyId) = read
+                val inserted = session.withDatabase { db -> store(db, record) }
+                if (inserted) imported++ else duplicates++
+                if (inserted && queue != null && queueFor(keyId) && record.source !in NOT_EXTRACTED) {
+                    queue.add(file, record.segmentId)
+                } else {
+                    file.delete()
+                }
             }
             indexPending()
         } catch (e: VaultKeyException) {
@@ -117,7 +130,8 @@ class InboxImporter(
     private fun pending(): List<File> =
         inboxDir.listFiles { f -> f.name.endsWith(".seg") }.orEmpty().sortedWith(compareBy({ it.lastModified() }, { it.name }))
 
-    private fun read(file: File): CaptureRecord {
+    /** The capture and the K_inbox key id its segment was written with. */
+    private fun read(file: File): Pair<CaptureRecord, Byte> {
         val parsed = InboxSegmentCodec.decrypt(file.readBytes(), agree)
         try {
             val payload = CapturePayload.decode(parsed.plaintext)
@@ -129,7 +143,7 @@ class InboxImporter(
                 source = payload.source,
                 subject = payload.subject,
                 text = payload.text,
-            )
+            ) to parsed.keyId
         } finally {
             parsed.plaintext.fill(0)
         }
@@ -143,5 +157,8 @@ class InboxImporter(
 
     private companion object {
         const val INDEX_BATCH = 200
+
+        /** Sources the CognitionWorker never extracts (ExtractionStore.pending). */
+        val NOT_EXTRACTED = setOf(NoteStore.SOURCE_NOTE, NoteStore.SOURCE_VAULT)
     }
 }
