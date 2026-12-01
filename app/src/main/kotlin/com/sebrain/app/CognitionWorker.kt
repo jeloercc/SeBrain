@@ -49,14 +49,23 @@ class CognitionWorker(context: Context, params: WorkerParameters) : Worker(conte
         var failed = 0
     }
 
+    /**
+     * Steps aside while the app is on screen, and says so: the run is retried shortly (WorkManager
+     * backoff) instead of ending as done. On 2026-11-30 a share brought the app's own screen up for
+     * a few seconds; the run found it on screen, ended as SUCCEEDED having done nothing, and the
+     * capture waited for the hourly run.
+     */
     override fun doWork(): Result {
         if (!running.compareAndSet(false, true)) return Result.success()
         try {
-            if (!app.uiActive) run()
+            if (app.uiActive) {
+                Log.i(TAG, "cognition run deferred: the app is on screen")
+                return Result.retry()
+            }
+            return if (run()) Result.retry() else Result.success()
         } finally {
             running.set(false)
         }
-        return Result.success()
     }
 
     /** §2: a stop (timeout, charger out) cancels the capture in progress; it stays pending. */
@@ -64,7 +73,8 @@ class CognitionWorker(context: Context, params: WorkerParameters) : Worker(conte
         app.chat.cancelStructured()
     }
 
-    private fun run() {
+    /** Runs until the budget, the inbox or the vault ends it; true if the user's return cut it short. */
+    private fun run(): Boolean {
         val start = System.nanoTime()
         Log.i(TAG, "cognition run start")
         val counts = Counts()
@@ -105,6 +115,7 @@ class CognitionWorker(context: Context, params: WorkerParameters) : Worker(conte
         )
         // More may be waiting after a run cut by its budget: the next run follows this one.
         if (ending in BUDGET_ENDINGS) chain(applicationContext)
+        return ending == Step.YIELDED.name
     }
 
     /**
