@@ -195,6 +195,10 @@ class AppState(private val app: SeBrainApp) {
         app.uiActive = true
         app.chat.cancelStructured()
         app.onImported = { onMain { refreshNotes() } }
+        // The list is loaded first, ahead of re-indexing and the inbox import on the same thread:
+        // waiting for the import left NOTES at "0 notes" while the vault had notes (2026-11-30).
+        // The import refreshes it again if it brings new captures.
+        refreshNotes()
         reindexIfNeeded()
         loadProviders()
         loadBrains()
