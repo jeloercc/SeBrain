@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 julian M
+
 package com.sebrain.app.privacy
 
 /** A known tracking or advertising SDK, found by the Java package names its classes use. */

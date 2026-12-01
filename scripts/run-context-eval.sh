@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # Runs ContextWindowEvalTest on the phone in the debug app (com.sebrain.app.debug), never the
 # release app: can the model take a larger context window and still find a buried fact?
 # The model must already be in the debug app (scripts/run-followup-eval.sh copies it).

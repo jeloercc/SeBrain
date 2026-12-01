@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 julian M
+
 package com.sebrain.app.ui
 
 import android.content.Context
@@ -25,7 +28,7 @@ import java.security.MessageDigest
 import java.time.ZoneId
 
 /** The pages under the PROFILE tab. */
-enum class ProfilePage { SETTINGS, PRIVACY, BACKUP, DEVICE, PROVIDERS, GUIDES, ABOUT }
+enum class ProfilePage { SETTINGS, PRIVACY, BACKUP, DEVICE, PROVIDERS, GUIDES, ABOUT, LICENSES }
 
 /** The PROFILE tab: a list of pages, each opened in place with BACK to return. */
 @Composable
@@ -43,6 +46,7 @@ fun ProfileScreen(state: AppState, page: ProfilePage?, onPage: (ProfilePage?) ->
         ProfilePage.DEVICE -> DeviceScreen(state, back, modifier)
         ProfilePage.PROVIDERS -> Page("Settings › AI providers", { onPage(ProfilePage.SETTINGS) }, modifier) { ProvidersSection(state) }
         ProfilePage.GUIDES -> GuidesPage(back, modifier)
+        ProfilePage.LICENSES -> LicensesPage(back, modifier)
         ProfilePage.ABOUT -> Page("Profile › About", back, modifier) {
             About()
             TextAction("Show the welcome again", {
@@ -74,6 +78,7 @@ private fun ProfileHome(onPage: (ProfilePage) -> Unit, modifier: Modifier) {
         NavRow("Device & models", "Suggested for this phone · $npu") { onPage(ProfilePage.DEVICE) }
         NavRow("Guides", "Memory, sharing, brains, privacy") { onPage(ProfilePage.GUIDES) }
         NavRow("About", "Version ${BuildConfig.VERSION_NAME}") { onPage(ProfilePage.ABOUT) }
+        NavRow("Open source licenses", "GPL-3.0-or-later · source code · third-party notices") { onPage(ProfilePage.LICENSES) }
     }
 }
 

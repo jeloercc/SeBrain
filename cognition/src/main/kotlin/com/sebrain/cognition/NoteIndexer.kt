@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 julian M
+
 package com.sebrain.cognition
 
 import com.sebrain.core.vault.ChunkStore

@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # Runs LinuxScenarioTest on the phone and prints its summary. It takes about 8 minutes, uses
 # its own test vault, and needs a language model installed in the app.
 # The device must start unlocked; the screen stays on by itself until the run ends.

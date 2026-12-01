@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # EmbeddingGemma benchmark on the phone: NPU, GPU and CPU, one process each.
 # The device must be unlocked and stay untouched; the screen stays on by itself.
 #

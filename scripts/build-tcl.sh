@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # Builds the pinned Tcl into tools/tcl. It is only used to generate sqlite3.c.
 # Nothing is installed outside the project; tools/ is not committed.
 set -eu

@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # Finds and fetches LiteRT-LM models from Hugging Face on the Mac. The phone app never
 # downloads anything: a model reaches it as a file, and the app checks its SHA-256.
 #

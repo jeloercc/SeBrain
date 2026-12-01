@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 julian M
+
 package com.sebrain.app.ui
 
 /** A short user guide, written in Markdown and shown with the app's own renderer. */

@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # Runs one model evaluation test on the phone in the debug app (com.sebrain.app.debug), never the
 # release app, once per chat model given, and prints its SEBRAIN_EVAL lines. Copies the embedding
 # model and each chat model from tools/models into the debug app if missing. The device must

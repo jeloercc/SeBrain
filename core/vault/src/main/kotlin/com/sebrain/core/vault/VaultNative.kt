@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 julian M
+
 package com.sebrain.core.vault
 
 /** Loads the native vault library and registers its SQLite extensions once per process. */

@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
+"""
+Generates THIRD_PARTY_NOTICES.md (repository root) and its copy for the app's "Open source
+licenses" screen (app/src/main/assets/third_party_notices.md) from what the release APK really
+bundles:
+
+- Maven dependencies of :app's releaseRuntimeClasspath, with the license their POM declares;
+- the LICENSE and THIRD_PARTY_NOTICE.txt shipped inside the LiteRT AARs, reproduced unchanged;
+- the native code compiled into libsqlcipher.so: SQLCipher, SQLite, libtomcrypt, sqlite-vec.
+
+Run from the repository root after a Gradle sync: python3 -I scripts/third-party-notices.py
+"""
+import glob
+import os
+import re
+import subprocess
+import zipfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CACHE = os.path.expanduser("~/.gradle/caches/modules-2/files-2.1")
+LITERT_AARS = [
+    ("LiteRT-LM (com.google.ai.edge.litertlm:litertlm-android)", "com.google.ai.edge.litertlm", "litertlm-android"),
+    ("LiteRT NPU runtime for Google Tensor (com.google.ai.edge.litert:litert-npu-runtime-google-tensor)",
+     "com.google.ai.edge.litert", "litert-npu-runtime-google-tensor"),
+]
+NATIVE = [
+    ("SQLCipher for Android (Zetetic LLC)", "third_party/sqlcipher-android/LICENSE"),
+    ("SQLCipher core (Zetetic LLC), including SQLite", "third_party/sqlcipher-android/sqlcipher/src/main/jni/sqlcipher/src/LICENSE.md"),
+    ("LibTomCrypt", "third_party/sqlcipher-android/sqlcipher/src/main/jni/libtomcrypt/src/LICENSE"),
+    ("sqlite-vec v0.1.9 (Alex Garcia), MIT license (dual-licensed MIT or Apache-2.0)", "third_party/sqlite-vec/LICENSE-MIT"),
+    ("sqlite-vec v0.1.9 (Alex Garcia), Apache License 2.0 (dual-licensed MIT or Apache-2.0)", "third_party/sqlite-vec/LICENSE-APACHE"),
+]
+
+GRTE_NOTE = """\
+**Note on "Google Runtime Environment".** Google's notices for both LiteRT libraries list a
+component named "Google Runtime Environment" (GRTE, Google's build of the GNU C Library for its
+own Linux systems) under the GNU GPL version 2. It is reproduced below exactly as Google ships it.
+The evidence shows it is not compiled into the Android binaries SeBrain distributes (checked on
+2026-12-01 with `llvm-readelf` and `llvm-strings` from the Android NDK, on
+`libLiteRtDispatch_GoogleTensor.so`, `libLiteRtCompilerPlugin_google_tensor.so` and
+`liblitertlm_jni.so`):
+
+- they link only against Android's own C library (bionic): their dynamic dependencies are
+  `libc.so`, `libm.so`, `libdl.so`, `liblog.so` and other Android system libraries, and every
+  versioned C symbol carries Android's `LIBC`, `LIBC_N` or `LIBC_O` version tag;
+- they contain no `GLIBC_*` or `GLIBCXX_*` version tags, no "GNU C Library", "GRTE" or glibc
+  version strings, and no dependency on libgcc or libstdc++;
+- they were built with Android's clang (LLVM), per their `.comment` sections, and carry the
+  Android ELF note. The GCC and `config.guess` entries in the same notices are build tooling and
+  are likewise absent from the binaries.
+"""
+
+
+def gradle_dependencies():
+    out = subprocess.run(
+        ["./gradlew", "-q", ":app:dependencies", "--configuration", "releaseRuntimeClasspath"],
+        cwd=ROOT, capture_output=True, text=True, check=True,
+    ).stdout
+    deps = set()
+    for line in out.splitlines():
+        m = re.search(r"--- ([\w.\-]+):([\w.\-]+)(?::([^\s]+))?(?: -> ([^\s]+))?", line)
+        if m and (m.group(3) or m.group(4)):
+            deps.add((m.group(1), m.group(2), m.group(4) or m.group(3)))
+    return sorted(deps)
+
+
+def pom_license(group, artifact, version):
+    poms = glob.glob(f"{CACHE}/{group}/{artifact}/{version}/*/{artifact}-{version}.pom")
+    if not poms:
+        return "see the artifact's POM"
+    text = open(poms[0], errors="ignore").read()
+    names = sorted({n.strip() for n in re.findall(r"<license>.*?<name>(.*?)</name>", text, re.S)})
+    if not names and artifact == "listenablefuture":
+        return "Apache License 2.0 (Guava project; empty placeholder artifact)"
+    return ", ".join(names) or "see the artifact's POM"
+
+
+def resolved_aar(group, artifact, deps):
+    version = next(v for g, a, v in deps if g == group and a == artifact)
+    aar = glob.glob(f"{CACHE}/{group}/{artifact}/{version}/*/{artifact}-{version}.aar")[0]
+    with zipfile.ZipFile(aar) as z:
+        return version, z.read("LICENSE").decode("utf-8", "replace"), z.read("THIRD_PARTY_NOTICE.txt").decode("utf-8", "replace")
+
+
+def fenced(text):
+    return "````text\n" + text.rstrip("\n") + "\n````\n"
+
+
+def main():
+    deps = gradle_dependencies()
+    parts = [
+        "# Third-party notices\n\n",
+        "SeBrain is licensed under the GNU General Public License v3.0 or later "
+        "(`GPL-3.0-or-later`); see `LICENSE`. Source code: https://github.com/jeloercc/SeBrain\n\n",
+        "SeBrain bundles the software below. Each part keeps its own license; all of them are "
+        "compatible with distribution under GPL-3.0-or-later. Generated by "
+        "`scripts/third-party-notices.py` from the release build's dependencies.\n\n",
+        "## Libraries (Maven)\n\n",
+        "| Library | Version | License |\n| --- | --- | --- |\n",
+    ]
+    for g, a, v in deps:
+        parts.append(f"| `{g}:{a}` | {v} | {pom_license(g, a, v)} |\n")
+    parts.append("\nThe full text of the Apache License 2.0, which covers the libraries above that declare it, "
+                 "is reproduced with the LiteRT-LM notices below.\n")
+
+    parts.append("\n## Native code compiled into SeBrain (libsqlcipher.so)\n")
+    for title, path in NATIVE:
+        parts.append(f"\n### {title}\n\n" + fenced(open(os.path.join(ROOT, path), encoding="utf-8", errors="replace").read()))
+
+    parts.append("\n## Google LiteRT libraries\n\n" + GRTE_NOTE)
+    for title, group, artifact in LITERT_AARS:
+        version, license_text, notice = resolved_aar(group, artifact, deps)
+        parts.append(f"\n### {title} {version}: LICENSE (unchanged)\n\n" + fenced(license_text))
+        parts.append(f"\n### {title} {version}: THIRD_PARTY_NOTICE.txt (unchanged)\n\n" + fenced(notice))
+
+    text = "".join(parts)
+    for out in ("THIRD_PARTY_NOTICES.md", "app/src/main/assets/third_party_notices.md"):
+        path = os.path.join(ROOT, out)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        open(path, "w", encoding="utf-8").write(text)
+    # The app's licenses screen shows SeBrain's own license from the same source as the repository.
+    with open(os.path.join(ROOT, "LICENSE"), encoding="utf-8") as src:
+        open(os.path.join(ROOT, "app/src/main/assets/LICENSE.txt"), "w", encoding="utf-8").write(src.read())
+    print(f"{len(deps)} Maven libraries, {len(NATIVE)} native licenses, {len(LITERT_AARS)} LiteRT notice sets; "
+          f"{len(text.splitlines())} lines")
+
+
+if __name__ == "__main__":
+    main()

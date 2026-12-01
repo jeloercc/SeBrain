@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # Builds libsqlcipher from the pinned upstream JNI sources and the generated amalgamation.
 # The upstream Android.mk is not used, so the submodule stays unmodified.
 

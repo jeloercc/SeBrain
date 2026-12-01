@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # Runs every phone test in one session. The device must start unlocked, with the screen on,
 # connected by USB. The script locks it once; when the screen turns on again by itself, the
 # device must be unlocked one more time.
