@@ -13,7 +13,16 @@ A private second brain for Android: notes like Obsidian (tags, `[[links]]`, back
   - searches your notes by itself when it needs to, and remembers what you tell it about yourself in a pinned "About me" note;
   - writes notes for you to review ("make a note about…", "apunta que…"), Regenerate, Go deeper, suggested next questions.
 - **Background extraction:** captures shared from other apps get a read-only "Suggested" section (title, people, dates, topics, tasks).
-- **Privacy:** no analytics, telemetry or crash reporting; screenshots blocked by default; the keyboard is told not to learn from what you type. Network access is HTTPS only and used for model downloads and, only if you set one up, an external AI provider (off by default).
+- **Privacy:** no analytics, telemetry or crash reporting; screenshots blocked by default; the keyboard is told not to learn from what you type.
+
+## Privacy and network
+
+- **Your notes stay on this phone.** They are encrypted, never synced, and never sent anywhere by SeBrain on its own.
+- **SeBrain uses the internet for two things only, both over HTTPS:**
+  1. downloading the models you choose (you can also import them from a file and never connect);
+  2. an external AI provider, **only if you set one up** (off by default). It receives only what you type; a note is sent only if you attach it to a message, and you see exactly what will be sent before it leaves. General questions can be routed to it automatically only if you turn that on in Settings, and questions about you, your notes and "About me" always stay on the phone.
+- With the phone's own model, nothing you ask leaves the phone, and the assistant works offline.
+- Optional: Profile › Settings › Require Tailscale makes every connection go through your tailnet.
 
 ## Requirements
 
@@ -37,7 +46,7 @@ Download `sebrain-0.1.0-arm64-v8a.apk` below and open it on the phone (allow ins
 **SHA-256 of the APK:**
 
 ```
-6fa9c7d1297c56aa049113f487a3e676fa4489b441319e3f6a7783b9a5a48a74
+a7ff4f8f51bf69d1d23651d1955bd53a9b163176714995300766bb4aba53c64c
 ```
 
 Check it on a computer with `shasum -a 256 sebrain-0.1.0-arm64-v8a.apk` (macOS/Linux) or `certutil -hashfile sebrain-0.1.0-arm64-v8a.apk SHA256` (Windows). Signing certificate SHA-256: `6e9367f802e17fcfa7c41dc86fbfabe1d018af07c4aa653bd0a858df0fa201bf`.
