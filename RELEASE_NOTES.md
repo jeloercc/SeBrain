@@ -51,6 +51,14 @@ a7ff4f8f51bf69d1d23651d1955bd53a9b163176714995300766bb4aba53c64c
 
 Check it on a computer with `shasum -a 256 sebrain-0.1.0-arm64-v8a.apk` (macOS/Linux) or `certutil -hashfile sebrain-0.1.0-arm64-v8a.apk SHA256` (Windows). Signing certificate SHA-256: `6e9367f802e17fcfa7c41dc86fbfabe1d018af07c4aa653bd0a858df0fa201bf`.
 
+## Verify this download
+
+- **In the browser:** drop the APK on the verifier, https://jeloercc.github.io/SeBrain/verify/ (the file never leaves your computer).
+- **Signing certificate:** must be `6e9367f802e17fcfa7c41dc86fbfabe1d018af07c4aa653bd0a858df0fa201bf` (AppVerifier on Android, or `apksigner verify --print-certs`).
+- **Signed checksums:** `SHA256SUMS` and `SHA256SUMS.sig` below, checked with `ssh-keygen -Y verify` against https://github.com/jeloercc.keys.
+
+Full guide: https://github.com/jeloercc/SeBrain/blob/main/docs-site/VERIFY.md
+
 ## Known limitations
 
 - **Background extraction runs only while the phone is unlocked and charging, and SeBrain is not on screen.** The vault's key is never used while the phone is locked, so nothing is processed overnight while locked; captures wait until the next time those conditions meet.
