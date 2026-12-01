@@ -60,7 +60,7 @@ Download `sebrain-0.2.0-arm64-v8a.apk` below and open it on the phone (allow ins
 **SHA-256 of the APK:**
 
 ```
-6ecc1e466d9965aa6f9dce92874bc83813482bf623523024509990647f3ab58b
+711d0787b6eba36c4cf1f86c34041407af024df952f2df04b5800c1e8b7ee783
 ```
 
 Check it on a computer with `shasum -a 256 sebrain-0.2.0-arm64-v8a.apk` (macOS/Linux) or `certutil -hashfile sebrain-0.2.0-arm64-v8a.apk SHA256` (Windows). Signing certificate SHA-256: `6e9367f802e17fcfa7c41dc86fbfabe1d018af07c4aa653bd0a858df0fa201bf`.

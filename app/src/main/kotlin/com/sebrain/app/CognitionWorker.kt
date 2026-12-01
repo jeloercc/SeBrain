@@ -133,7 +133,7 @@ class CognitionWorker(context: Context, params: WorkerParameters) : Worker(conte
             return false
         }
         val ending = LockedCognitionRun(app) { isStopped }.run()
-        if (ending in BUDGET_ENDINGS) chain(applicationContext)
+        if (ending in BUDGET_ENDINGS || ending == LockedCognitionRun.UNLOCKED) chain(applicationContext)
         return ending == "YIELDED"
     }
 

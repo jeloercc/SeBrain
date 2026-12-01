@@ -25,7 +25,7 @@ internal class LockedCognitionRun(private val app: SeBrainApp, private val isSto
     /** Thrown inside [LockedCognition.next] when no model loads. */
     private class NoModel : RuntimeException()
 
-    /** Returns how the run ended: a [LockedCognition.Step], a [CognitionBudget.Stop], or YIELDED, NO_MODEL, ENGINE_ERROR, STOPPED. */
+    /** Returns how the run ended: a [LockedCognition.Step], a [CognitionBudget.Stop], or YIELDED, UNLOCKED, NO_MODEL, ENGINE_ERROR, STOPPED. */
     fun run(): String {
         val start = System.nanoTime()
         Log.i(TAG, "cognition locked run start deviceLocked=${locked()} queue=${app.queue.size()} outbox=${app.outbox.size()}")
@@ -44,6 +44,11 @@ internal class LockedCognitionRun(private val app: SeBrainApp, private val isSto
             }
             if (app.uiActive) {
                 ending = "YIELDED"
+                break
+            }
+            // Unlocked: the vault can open, so the vault run takes over (it merges the outbox first).
+            if (!locked()) {
+                ending = UNLOCKED
                 break
             }
             val stepStart = System.nanoTime()
@@ -84,7 +89,10 @@ internal class LockedCognitionRun(private val app: SeBrainApp, private val isSto
 
     private fun elapsedMs(since: Long) = (System.nanoTime() - since) / 1_000_000L
 
-    private companion object {
-        const val TAG = "SEBRAIN_COGNITION"
+    companion object {
+        private const val TAG = "SEBRAIN_COGNITION"
+
+        /** The device unlocked during the run. */
+        const val UNLOCKED = "UNLOCKED"
     }
 }

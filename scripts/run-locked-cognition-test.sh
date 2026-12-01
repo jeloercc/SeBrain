@@ -57,7 +57,6 @@ trap cleanup EXIT INT TERM
 
 echo "== 1. Install the debug app (its data is kept)"
 ANDROID_SERIAL=$SERIAL ./gradlew -q :app:installDebug > "$OUT/install.log" 2>&1 || { record install FAIL "see $OUT/install.log"; exit 1; }
-$ADB shell svc power stayon false
 $ADB logcat -c
 $ADB logcat -v time -s SEBRAIN_COGNITION:I SEBRAIN_APP:I SEBRAIN_VAULT:I SEBRAIN_INGEST:I > "$LOG" 2>&1 &
 LOGCAT_PID=$!
@@ -82,6 +81,8 @@ BEFORE=$(grep -o 'captures=[0-9]*' "$LOG" | tail -1 | cut -d= -f2)
 grep -q 'cognition capture id=' "$LOG" && record "nothing extracted while unlocked" FAIL "the unlocked worker ran" || record "nothing extracted while unlocked" PASS ""
 
 echo "== 3. Lock the phone, restore charging, wait for the locked run (up to $WAIT_MIN min). Do not touch the phone."
+# The screen must be allowed to stay off once locked.
+$ADB shell svc power stayon false
 $ADB shell input keyevent KEYCODE_SLEEP
 sleep 5
 if ! locked; then record lock FAIL "the device did not lock"; exit 1; fi
