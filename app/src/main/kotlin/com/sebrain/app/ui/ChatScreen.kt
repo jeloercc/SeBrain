@@ -121,10 +121,14 @@ fun ChatScreen(state: AppState, modifier: Modifier = Modifier) {
         if (state.loadingModel || state.generating) {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         }
-        state.chatProblem?.let {
+        // No language model yet: the steps to add one, instead of an error. Embedding models do not count.
+        val noChatModel = state.modelHub.installed.none { !it.fileName.contains("embedding", ignoreCase = true) }
+        if (noChatModel && state.remoteProvider == null && !state.loadingModel) {
+            NoModelCard(state, Modifier.weight(1f, fill = false))
+        } else state.chatProblem?.let {
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
         }
-        if (state.messages.isEmpty() && state.chatProblem == null) {
+        if (state.messages.isEmpty() && state.chatProblem == null && !noChatModel) {
             EmptyState("Ask about your notes: SeBrain answers from them and from how they are linked.\nSay “make a note about…” to save an answer, linked to related notes.\n\nChats are saved, encrypted, under Chats. Everything runs on this phone.")
         }
         LazyColumn(
