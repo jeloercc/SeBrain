@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Verify SeBrain</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --panel: #ffffff; --ink: #1b1b1b; --dim: #5f5b55; --line: #d9d4ca;
+    --accent: #b5462e; --ok: #1f7a3f; --ok-bg: #e6f4ea; --bad: #b3261e; --bad-bg: #fbe9e7;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101010; --panel: #1b1b1b; --ink: #ece6dc; --dim: #a39d93; --line: #34302b;
+      --accent: #e0795f; --ok: #6fd391; --ok-bg: #12301d; --bad: #ff8a80; --bad-bg: #3a1512;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: .02em; }
+  h2 { font-size: 18px; margin: 32px 0 8px; }
+  p { margin: 8px 0; }
+  .dim { color: var(--dim); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 16px; }
+  #drop { border: 2px dashed var(--line); border-radius: 10px; padding: 32px 16px; text-align: center; cursor: pointer; background: var(--panel); margin-top: 16px; }
+  #drop.over { border-color: var(--accent); }
+  #drop strong { color: var(--accent); }
+  input[type=file] { display: none; }
+  code, .hash { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+  .hash { display: block; padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; margin-top: 4px; }
+  .row { margin-top: 10px; }
+  .label { font-size: 13px; color: var(--dim); }
+  #result { display: none; }
+  .verdict { font-weight: 700; font-size: 18px; padding: 12px; border-radius: 8px; margin-top: 12px; }
+  .verdict.ok { color: var(--ok); background: var(--ok-bg); }
+  .verdict.bad { color: var(--bad); background: var(--bad-bg); }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px; overflow-x: auto; font-family: var(--mono); font-size: 13px; }
+  a { color: var(--accent); }
+  ol { padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Verify SeBrain</h1>
+  <p class="dim">Check that the APK you downloaded is exactly the one published by the SeBrain author.</p>
+
+  <div id="drop" role="button" tabindex="0" aria-label="Choose the APK file">
+    <p><strong>Drop the APK here</strong> or click to choose it.</p>
+    <p class="dim">The file is read only by your browser and never leaves this computer. This page makes no network requests.</p>
+    <input id="file" type="file" accept=".apk,application/vnd.android.package-archive">
+  </div>
+
+  <div id="result" class="panel" aria-live="polite">
+    <div class="row"><span class="label">File</span><div id="name"></div></div>
+    <div class="row"><span class="label">SHA-256 of your file</span><span id="actual" class="hash"></span></div>
+    <div class="row"><span class="label">Published SHA-256</span><span id="expected" class="hash"></span></div>
+    <div id="verdict" class="verdict"></div>
+  </div>
+
+  <h2>Published releases</h2>
+  <div class="panel">
+    <div class="row"><span class="label">SeBrain 0.1.0 · sebrain-0.1.0-arm64-v8a.apk</span>
+      <span class="hash">a7ff4f8f51bf69d1d23651d1955bd53a9b163176714995300766bb4aba53c64c</span></div>
+    <p class="dim">Also listed in <code>SHA256SUMS</code> on the <a href="https://github.com/jeloercc/SeBrain/releases/tag/v0.1.0" rel="noreferrer">release page</a>.</p>
+  </div>
+
+  <h2>Signing certificate</h2>
+  <p>A matching hash proves you have the published file. The signing certificate proves who signed it, and stays the same for every future version.</p>
+  <div class="panel">
+    <span class="label">Signer certificate SHA-256</span>
+    <span class="hash">6e9367f802e17fcfa7c41dc86fbfabe1d018af07c4aa653bd0a858df0fa201bf</span>
+    <p class="dim">Package name: <code>com.sebrain.app</code></p>
+  </div>
+  <ol>
+    <li><strong>On Android:</strong> install <a href="https://github.com/soupslurpr/AppVerifier" rel="noreferrer">AppVerifier</a> (from Accrescent or its GitHub releases), share the installed SeBrain app or the APK to it, and compare the SHA-256 it shows with the one above.</li>
+    <li><strong>On a computer</strong> with the Android SDK build tools:
+      <pre>apksigner verify --print-certs sebrain-0.1.0-arm64-v8a.apk</pre>
+      The line <code>Signer #1 certificate SHA-256 digest</code> must show the value above.</li>
+  </ol>
+  <p>Full guide: <a href="https://github.com/jeloercc/SeBrain/blob/main/docs-site/VERIFY.md" rel="noreferrer">VERIFY.md</a>.</p>
+</main>
+<script>
+  // Known releases: file name → SHA-256. A dropped file is compared by hash first, so a renamed
+  // copy of a published APK still matches.
+  const RELEASES = {
+    "sebrain-0.1.0-arm64-v8a.apk": "a7ff4f8f51bf69d1d23651d1955bd53a9b163176714995300766bb4aba53c64c",
+  };
+
+  const drop = document.getElementById("drop");
+  const input = document.getElementById("file");
+
+  function hex(buffer) {
+    return Array.from(new Uint8Array(buffer), b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function check(file) {
+    const result = document.getElementById("result");
+    const verdict = document.getElementById("verdict");
+    result.style.display = "block";
+    document.getElementById("name").textContent = `${file.name} · ${(file.size / 1e6).toFixed(1)} MB`;
+    document.getElementById("actual").textContent = "Computing…";
+    document.getElementById("expected").textContent = "";
+    verdict.className = "verdict";
+    verdict.textContent = "";
+    if (!crypto.subtle) {
+      verdict.className = "verdict bad";
+      verdict.textContent = "This browser cannot compute SHA-256 here. Open this page over https, or use the command line in VERIFY.md.";
+      return;
+    }
+    const actual = hex(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()));
+    const byHash = Object.entries(RELEASES).find(([, sha]) => sha === actual);
+    const expected = byHash ? byHash[1] : (RELEASES[file.name] || null);
+    document.getElementById("actual").textContent = actual;
+    document.getElementById("expected").textContent = expected || "No published SeBrain release has this file name.";
+    if (byHash) {
+      verdict.className = "verdict ok";
+      verdict.textContent = `✓ Match: this is the published ${byHash[0]}.`;
+    } else {
+      verdict.className = "verdict bad";
+      verdict.textContent = "✗ No match: this file is not a published SeBrain APK. Do not install it.";
+    }
+  }
+
+  drop.addEventListener("click", () => input.click());
+  drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
+  input.addEventListener("change", () => { if (input.files[0]) check(input.files[0]); });
+  ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) check(f); });
+</script>
+</body>
+</html>
