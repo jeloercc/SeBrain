@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # The assistant's quality gate: run it before shipping any change to prompts, routing, search or
 # the default model. It runs the trust and tool-calling evaluations on the phone (debug app,
 # made-up vaults) and fails if any score is below its floor. Floors are the scores measured on

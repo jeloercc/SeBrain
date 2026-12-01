@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # Generates sqlite3.c and sqlite3.h from the pinned SQLCipher sources.
 # The build runs out of tree, so the submodule stays clean.
 #

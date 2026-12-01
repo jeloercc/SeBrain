@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # Compares the candidate LLM files on the phone, one process per model and backend.
 # The device must be unlocked and stay untouched; the screen stays on by itself.
 #

@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # Static acceptance checks 10, 11 and 13 of docs/plan-phase1.md. Run after building
 # :core:vault:assembleDebug and :core:vault:assembleDebugAndroidTest.
 set -eu

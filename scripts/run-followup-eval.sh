@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # Runs FollowUpEvalTest on the phone in the debug app (com.sebrain.app.debug), never the release
 # app, and prints its summary. Copies the chosen model from tools/models into the debug app first.
 # The device must start unlocked; the screen stays on by itself until the run ends.

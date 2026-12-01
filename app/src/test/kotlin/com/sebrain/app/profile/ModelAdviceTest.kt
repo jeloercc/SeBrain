@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 julian M
+
 package com.sebrain.app.profile
 
 import com.sebrain.core.ml.ModelFiles

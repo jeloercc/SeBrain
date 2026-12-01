@@ -1,4 +1,11 @@
-# SeBrain 0.1.0
+# SeBrain 0.1.1
+
+## Changes since 0.1.0
+
+- **License:** SeBrain is now free software under the GNU General Public License v3.0 or later. The app has a new **Profile › Open source licenses** screen with SeBrain's license, a link to the source code and the notices of everything it bundles (also in `THIRD_PARTY_NOTICES.md`).
+- No other changes to the app's behaviour. Installs over 0.1.0 and keeps your vault (same signing certificate).
+
+## About SeBrain
 
 A private second brain for Android: notes like Obsidian (tags, `[[links]]`, backlinks, graph), stored encrypted on the phone, with an assistant that runs on the phone's own AI chip and answers from your notes.
 
@@ -41,15 +48,15 @@ You can also download the model inside the app, under **MODELS**.
 
 ## Install
 
-Download `sebrain-0.1.0-arm64-v8a.apk` below and open it on the phone (allow installing from your browser or file manager when asked).
+Download `sebrain-0.1.1-arm64-v8a.apk` below and open it on the phone (allow installing from your browser or file manager when asked).
 
 **SHA-256 of the APK:**
 
 ```
-a7ff4f8f51bf69d1d23651d1955bd53a9b163176714995300766bb4aba53c64c
+10c0d026eed4717f3cab9368ee38ca79cb451f9523ffb5d45117dd1ea3d8ce90
 ```
 
-Check it on a computer with `shasum -a 256 sebrain-0.1.0-arm64-v8a.apk` (macOS/Linux) or `certutil -hashfile sebrain-0.1.0-arm64-v8a.apk SHA256` (Windows). Signing certificate SHA-256: `6e9367f802e17fcfa7c41dc86fbfabe1d018af07c4aa653bd0a858df0fa201bf`.
+Check it on a computer with `shasum -a 256 sebrain-0.1.1-arm64-v8a.apk` (macOS/Linux) or `certutil -hashfile sebrain-0.1.1-arm64-v8a.apk SHA256` (Windows). Signing certificate SHA-256: `6e9367f802e17fcfa7c41dc86fbfabe1d018af07c4aa653bd0a858df0fa201bf`.
 
 ## Verify this download
 

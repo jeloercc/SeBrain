@@ -81,10 +81,12 @@ scripts/run-phone-tests.sh <serial> # device tests on a connected Pixel
 scripts/quality-gate.sh <serial>    # assistant quality gate (run before changing prompts, routing or search)
 ```
 
-Rules for contributions:
+## Contributing
 
-- Do not add a second network client outside `TailnetGateway`.
-- Do not write plaintext vault data to disk.
-- Do not add analytics, telemetry or crash-reporting SDKs.
-- Do not change the key hierarchy or vault schema without an approved design.
-- Keep code, comments, identifiers, documentation and system prompts in English.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first: it explains how to build and test, the privacy and security rules every change must follow (no telemetry, one HTTPS network client, notes stay on the phone, nothing unencrypted on disk, 16 KB native alignment), and the DCO sign-off (`git commit -s`). By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md). Report security issues privately as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+SeBrain is free software, licensed under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`). Copyright (C) 2026 julian M.
+
+It bundles third-party software under its own licenses (Apache-2.0, BSD-style, MIT and public domain), all compatible with GPL-3.0-or-later; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The same notices are in the app under Profile › Open source licenses.

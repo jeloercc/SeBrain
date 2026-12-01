@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # Measures retrieval on the phone's real vault against a golden set of questions.
 #
 #   scripts/eval-retrieval.sh golden.csv

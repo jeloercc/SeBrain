@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # Runs the VaultSession checks that need process restarts or a locked device.
 # Usage: run-session-phases.sh <serial> before-lock|lock|after-unlock
 set -eu

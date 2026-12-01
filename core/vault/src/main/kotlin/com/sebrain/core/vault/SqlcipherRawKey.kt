@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 julian M
+
 package com.sebrain.core.vault
 
 /** Encodes a DEK as SQLCipher's raw key form `x'<hex>'`, as ASCII bytes and never as a String. */

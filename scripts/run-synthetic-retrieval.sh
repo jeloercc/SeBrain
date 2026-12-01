@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 julian M
 # Measures search on the phone's REAL vault with questions the phone's model writes
 # (SyntheticRetrievalEval). Only numbers leave the phone: no title, question or note text.
 # About 15 minutes for 50 questions. The device must start unlocked, and its power button must
