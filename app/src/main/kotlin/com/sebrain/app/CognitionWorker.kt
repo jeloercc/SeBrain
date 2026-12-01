@@ -66,6 +66,7 @@ class CognitionWorker(context: Context, params: WorkerParameters) : Worker(conte
 
     private fun run() {
         val start = System.nanoTime()
+        Log.i(TAG, "cognition run start")
         val counts = Counts()
         val times = mutableListOf<Long>()
         var budget = CognitionBudget()
@@ -106,12 +107,29 @@ class CognitionWorker(context: Context, params: WorkerParameters) : Worker(conte
         if (ending in BUDGET_ENDINGS) chain(applicationContext)
     }
 
-    /** One capture, on the chat thread. An engine error or the user's return leaves it pending. */
+    /**
+     * One capture, on the chat thread, logged on one line: its row id (a number, never content),
+     * how it ended and how long it took, model load included. With these lines a run's total can
+     * be checked against its captures (2026-11-30: a total of 6 min for about 70 s of work).
+     */
     private fun extractOne(counts: Counts): Step {
+        val start = System.nanoTime()
+        var id: Long? = null
+        var result = "none"
+        try {
+            return extractOne(counts) { captureId, outcome -> id = captureId; result = outcome }
+        } finally {
+            if (id != null) Log.i(TAG, "cognition capture id=$id result=$result ms=${elapsedMs(start)}")
+        }
+    }
+
+    /** [report] receives the capture's id and how it ended, once it has a capture. */
+    private fun extractOne(counts: Counts, report: (Long, String) -> Unit): Step {
         if (app.uiActive) return Step.YIELDED
         val pending = vault { ExtractionStore(it).pending(1) }?.firstOrNull()
             ?: return if (vault { } == null) Step.VAULT_CLOSED else Step.EMPTY
-        val model = ensureModel() ?: return Step.NO_MODEL
+        report(pending.id, "started")
+        val model = ensureModel() ?: return Step.NO_MODEL.also { report(pending.id, "no_model") }
         val result = try {
             Extraction.extract(pending.text, Instant.parse(pending.capturedAt), zone(pending.timeZone)) { message ->
                 val reply = app.chat.structured(Extraction.SYSTEM, message, Extraction.SCHEMA, Extraction.MAX_TOKENS, Extraction::inWhitespaceLoop)
@@ -119,10 +137,11 @@ class CognitionWorker(context: Context, params: WorkerParameters) : Worker(conte
                 Extraction.Reply(reply.text, reply.cut)
             }
         } catch (e: Yield) {
+            report(pending.id, "yielded")
             return Step.YIELDED
         } catch (e: Exception) {
             // §4: an engine error is not an extraction failure. The capture stays pending.
-            Log.w(TAG, "cognition engine error ${e.javaClass.simpleName}")
+            report(pending.id, "engine_error:${e.javaClass.simpleName}")
             return Step.YIELDED
         }
         val saved = vault { db ->
@@ -132,13 +151,16 @@ class CognitionWorker(context: Context, params: WorkerParameters) : Worker(conte
                     val f = outcome.fields
                     store.save(pending.id, ExtractionStore.Extracted(f.people, f.dates, f.topics, f.tasks, f.title, model, Instant.now().toString()), result.attempts)
                     if (result.attempts == 1) counts.ok++ else counts.okRetry++
+                    report(pending.id, if (result.attempts == 1) "ok" else "ok_retry")
                 }
                 is Extraction.Outcome.Invalid -> {
                     store.fail(pending.id, outcome.failure.code, result.attempts)
                     counts.failed++
+                    report(pending.id, "failed:${outcome.failure.code}")
                 }
             }
         }
+        if (saved == null) report(pending.id, "vault_closed")
         return if (saved == null) Step.VAULT_CLOSED else Step.DONE
     }
 

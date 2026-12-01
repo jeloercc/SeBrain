@@ -1,10 +1,5 @@
 package com.sebrain.app.ui
 
-import com.sebrain.app.chat.NoteEdits
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.border
-import com.sebrain.cognition.FrontMatter
-import com.sebrain.app.chat.Pins
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -12,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -65,15 +62,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.sebrain.app.chat.NoteEdits
+import com.sebrain.app.chat.Pins
+import com.sebrain.cognition.FrontMatter
 import com.sebrain.core.vault.CaptureSummary
+import com.sebrain.core.vault.ExtractionStore
 import com.sebrain.core.vault.NoteGraph
 import java.time.Instant
 import java.time.ZoneId
@@ -555,6 +556,7 @@ private fun NoteDetailScreen(state: AppState, detail: NoteDetail) {
                     }
                 }
             }
+            detail.suggested?.let { SuggestedSection(it) }
             LinkSection("Links to", detail.linksTo, state)
             LinkSection("Linked from", detail.linkedFrom, state)
             if (detail.mentions.isNotEmpty()) {
@@ -602,6 +604,37 @@ private fun Section(title: String) {
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+/**
+ * What SeBrain extracted from a capture in the background (docs/proposal-cognition-worker-gaps.md):
+ * shown as suggestions, read-only. Nothing here is written into the note.
+ */
+@Composable
+private fun SuggestedSection(suggested: ExtractionStore.Extracted) {
+    Section("Suggested")
+    Text(
+        "Found by SeBrain in this capture. Read-only: nothing is added to the note.",
+        style = MaterialTheme.typography.bodySmall,
+        color = Palette.Dim,
+    )
+    Column(
+        Modifier.fillMaxWidth().padding(top = 6.dp).background(Palette.Panel).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        listOf(
+            "title" to listOf(suggested.title),
+            "people" to suggested.people,
+            "dates" to suggested.dates,
+            "topics" to suggested.topics,
+            "tasks" to suggested.tasks,
+        ).filter { (_, values) -> values.isNotEmpty() }.forEach { (key, values) ->
+            Row {
+                Text(key, style = MaterialTheme.typography.labelMedium, color = Palette.Dim, modifier = Modifier.width(110.dp))
+                Text(values.joinToString(", "), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
 @Composable
 private fun LinkSection(title: String, notes: List<CaptureSummary>, state: AppState) {
     if (notes.isEmpty()) return

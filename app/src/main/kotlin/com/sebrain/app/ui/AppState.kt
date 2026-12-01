@@ -3,20 +3,20 @@ package com.sebrain.app.ui
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.util.Log
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.sebrain.app.GenerationService
-import com.sebrain.app.NoteTools
-import com.sebrain.app.SeBrainApp
 import com.sebrain.app.NoteToolRunner
+import com.sebrain.app.NoteTools
+import com.sebrain.app.ProviderStore
+import com.sebrain.app.SeBrainApp
+import com.sebrain.app.VaultFolder
 import com.sebrain.app.chat.Assistant
-import com.sebrain.app.profile.DeviceSpec
-import com.sebrain.app.profile.ModelAdvisor
 import com.sebrain.app.chat.ContextNote
 import com.sebrain.app.chat.DailyNotes
 import com.sebrain.app.chat.FollowUp
@@ -24,47 +24,48 @@ import com.sebrain.app.chat.NoteCheck
 import com.sebrain.app.chat.NoteEdits
 import com.sebrain.app.chat.NoteFormat
 import com.sebrain.app.chat.NoteLinks
-import com.sebrain.app.chat.Pins
-import com.sebrain.app.chat.Templates
-import com.sebrain.app.chat.Routing
 import com.sebrain.app.chat.NoteToolSet
-import com.sebrain.app.chat.Suggestions
-import com.sebrain.app.chat.UserFacts
+import com.sebrain.app.chat.Pins
 import com.sebrain.app.chat.RelevanceGate
 import com.sebrain.app.chat.Route
+import com.sebrain.app.chat.Routing
+import com.sebrain.app.chat.Suggestions
+import com.sebrain.app.chat.Templates
+import com.sebrain.app.chat.UserFacts
 import com.sebrain.app.chat.VaultContext
-import com.sebrain.core.ml.ChatEngine
-import com.sebrain.core.vault.Brain
-import com.sebrain.core.vault.BrainRegistry
-import com.sebrain.core.vault.ConversationStore
-import com.sebrain.core.vault.ConversationSummary
-import com.sebrain.cognition.NoteIndexer
+import com.sebrain.app.profile.DeviceSpec
+import com.sebrain.app.profile.ModelAdvisor
 import com.sebrain.cognition.FrontMatter
 import com.sebrain.cognition.MarkdownInterop
+import com.sebrain.cognition.NoteIndexer
 import com.sebrain.cognition.NoteMarkup
 import com.sebrain.cognition.NoteSections
-import com.sebrain.app.VaultFolder
-import com.sebrain.app.ProviderStore
+import com.sebrain.core.ml.ChatEngine
+import com.sebrain.core.ml.KnownModel
+import com.sebrain.core.ml.ModelFiles
 import com.sebrain.core.net.RemoteChat
 import com.sebrain.core.net.RemoteMessage
 import com.sebrain.core.net.RemoteProvider
-import com.sebrain.core.vault.CaptureRecord
-import com.sebrain.core.ml.KnownModel
-import com.sebrain.core.ml.ModelFiles
 import com.sebrain.core.net.TailnetGateway
+import com.sebrain.core.vault.Brain
+import com.sebrain.core.vault.BrainRegistry
+import com.sebrain.core.vault.CaptureRecord
 import com.sebrain.core.vault.CaptureStore
 import com.sebrain.core.vault.CaptureSummary
+import com.sebrain.core.vault.ConversationStore
+import com.sebrain.core.vault.ConversationSummary
+import com.sebrain.core.vault.ExtractionStore
 import com.sebrain.core.vault.HybridSearch
 import com.sebrain.core.vault.Note
 import com.sebrain.core.vault.NoteGraph
 import com.sebrain.core.vault.NoteStore
 import com.sebrain.ingest.BrainStore
 import com.sebrain.ingest.MiniBrain
+import java.io.File
+import java.nio.charset.StandardCharsets
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
-import java.nio.charset.StandardCharsets
-import java.io.File
 import java.util.UUID
 import kotlin.concurrent.thread
 
@@ -78,6 +79,8 @@ class NoteDetail(
     val embeds: Map<String, String> = emptyMap(),
     /** Why the note's properties could not be read in full, if they could not. */
     val problem: String? = null,
+    /** What the CognitionWorker extracted from this capture, if it has been processed (read-only). */
+    val suggested: ExtractionStore.Extracted? = null,
 )
 
 /** [id] is null for a new note. */
@@ -361,7 +364,10 @@ class AppState(private val app: SeBrainApp) {
                     val text = store.findByTitle(link.target)?.let(store::get)?.let { NoteSections.extract(it.text, link.anchor) }
                     text?.let { NoteSections.embedKey(link.target, link.anchor) to Assistant.shorten(it, EMBED_CHARS) }
                 }.toMap()
-                NoteDetail(note, store.linkedFrom(id), store.backlinks(id), store.unlinkedMentions(id), embeds, parsed.problem)
+                NoteDetail(
+                    note, store.linkedFrom(id), store.backlinks(id), store.unlinkedMentions(id), embeds, parsed.problem,
+                    suggested = ExtractionStore(db).get(id),
+                )
             }
         }) { result -> onMain { detail = result.getOrNull() } }
     }
