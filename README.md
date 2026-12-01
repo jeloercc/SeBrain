@@ -24,7 +24,7 @@ Download the APK from the [latest release](https://github.com/jeloercc/SeBrain/r
 
 - **In the browser:** drop it on the [verifier](https://jeloercc.github.io/SeBrain/verify/). It computes the SHA-256 locally; the file never leaves your computer.
 - **On Android or the command line:** compare the signing certificate SHA-256, `6e9367f802e17fcfa7c41dc86fbfabe1d018af07c4aa653bd0a858df0fa201bf`.
-- **Signed checksums:** `SHA256SUMS.sig` on the release, checked against the author's SSH keys on GitHub.
+- **Checksums file:** `SHA256SUMS` on the release; `shasum -a 256 -c SHA256SUMS` checks the APK against it.
 
 Step-by-step guide: [VERIFY.md](docs-site/VERIFY.md).
 

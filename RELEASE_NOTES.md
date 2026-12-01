@@ -55,7 +55,7 @@ Check it on a computer with `shasum -a 256 sebrain-0.1.0-arm64-v8a.apk` (macOS/L
 
 - **In the browser:** drop the APK on the verifier, https://jeloercc.github.io/SeBrain/verify/ (the file never leaves your computer).
 - **Signing certificate:** must be `6e9367f802e17fcfa7c41dc86fbfabe1d018af07c4aa653bd0a858df0fa201bf` (AppVerifier on Android, or `apksigner verify --print-certs`).
-- **Signed checksums:** `SHA256SUMS` and `SHA256SUMS.sig` below, checked with `ssh-keygen -Y verify` against https://github.com/jeloercc.keys.
+- **Checksums file:** `SHA256SUMS` below; with the APK in the same folder, `shasum -a 256 -c SHA256SUMS` must print `OK`.
 
 Full guide: https://github.com/jeloercc/SeBrain/blob/main/docs-site/VERIFY.md
 

@@ -1,12 +1,11 @@
 # Verify a SeBrain download
 
-Three independent checks, from quickest to strongest. Each one answers a different question:
+Two independent checks. Each one answers a different question:
 
 | Check | Proves |
 | --- | --- |
 | **SHA-256 of the APK** | You have exactly the file that was published. |
 | **Signing certificate** | The APK was signed by the SeBrain author's key, the same key for every version. |
-| **Signed checksums** (`SHA256SUMS.sig`) | The published hash itself comes from the author's SSH key on GitHub, not just from the release page. |
 
 ## Published values
 
@@ -41,6 +40,13 @@ shasum -a 256 sebrain-0.1.0-arm64-v8a.apk
 # a7ff4f8f51bf69d1d23651d1955bd53a9b163176714995300766bb4aba53c64c  sebrain-0.1.0-arm64-v8a.apk
 ```
 
+Or, with `SHA256SUMS` from the release page in the same folder as the APK:
+
+```sh
+shasum -a 256 -c SHA256SUMS
+# sebrain-0.1.0-arm64-v8a.apk: OK
+```
+
 Signing certificate, with `apksigner` from the Android SDK build tools:
 
 ```sh
@@ -49,19 +55,3 @@ apksigner verify --print-certs sebrain-0.1.0-arm64-v8a.apk
 ```
 
 `apksigner verify` with no error also confirms the signature covers the whole file.
-
-## 4. Signed checksums (SSH)
-
-The release includes `SHA256SUMS` and `SHA256SUMS.sig`, a signature made with the author's SSH key. The public keys are the ones GitHub publishes for the author's account, at https://github.com/jeloercc.keys. With OpenSSH 8.1 or later:
-
-```sh
-# Download the APK, SHA256SUMS and SHA256SUMS.sig from the release page, into one folder.
-curl -fsSL https://github.com/jeloercc.keys | sed 's/^/jeloercc /' > allowed_signers
-ssh-keygen -Y verify -f allowed_signers -I jeloercc -n file -s SHA256SUMS.sig < SHA256SUMS
-# Good "file" signature for jeloercc with ED25519 key SHA256:…
-
-shasum -a 256 -c SHA256SUMS
-# sebrain-0.1.0-arm64-v8a.apk: OK
-```
-
-The first command trusts the keys GitHub lists for `jeloercc`; the second checks that `SHA256SUMS` was signed by one of them and not changed; the third checks your APK against it.
