@@ -24,6 +24,9 @@ sealed class VaultKeyException(message: String, cause: Throwable? = null) : Exce
     /** A segment references a K_inbox that no longer exists. */
     class InboxKeyMissing(alias: String) : VaultKeyException("Keystore key '$alias' is missing")
 
+    /** K_outbox is gone from the Keystore, so outbox entries cannot be read. They are kept. */
+    class OutboxKeyMissing(alias: String) : VaultKeyException("Keystore key '$alias' is missing")
+
     /** A segment carries a key id this version does not know. */
     class UnknownInboxKey(keyId: Byte) : VaultKeyException("Unknown K_inbox key id $keyId")
 

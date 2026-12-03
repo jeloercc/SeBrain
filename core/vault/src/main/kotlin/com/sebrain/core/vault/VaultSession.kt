@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import com.sebrain.core.crypto.VaultKeyException
 import com.sebrain.core.crypto.WrappedDekStore
 import java.io.File
@@ -153,6 +154,8 @@ class VaultSession(
         database = db
         rawKey = key
         lastUseMs = SystemClock.elapsedRealtime()
+        // The lock state at every open, so a log can show the vault never opened while locked.
+        Log.i(TAG, "vault opened deviceLocked=${keyguard.isDeviceLocked}")
         appContext.registerReceiver(
             screenOffReceiver,
             IntentFilter(Intent.ACTION_SCREEN_OFF),
@@ -195,6 +198,8 @@ class VaultSession(
     }
 
     companion object {
+        private const val TAG = "SEBRAIN_VAULT"
+
         /** Proposed value: long enough for gaps between short operations, short enough to limit exposure. */
         const val DEFAULT_IDLE_TIMEOUT_MS = 5L * 60L * 1000L
     }

@@ -6,15 +6,22 @@ package com.sebrain.app
 import android.app.Application
 import android.util.Log
 import com.sebrain.app.chat.SemanticRouter
+import com.sebrain.cognition.CognitionQueue
 import com.sebrain.cognition.InboxImporter
+import com.sebrain.cognition.Outbox
+import com.sebrain.cognition.OutboxMerger
 import com.sebrain.cognition.NoteIndexer
+import com.sebrain.core.crypto.InboxMode
+import com.sebrain.core.crypto.OutboxKey
 import com.sebrain.core.crypto.WrappedDekStore
 import com.sebrain.core.ml.ChatEngine
 import com.sebrain.core.ml.ModelFiles
 import com.sebrain.core.ml.TextEmbedder
 import com.sebrain.core.vault.CaptureStore
+import com.sebrain.core.vault.ExtractionStore
 import com.sebrain.core.vault.VaultSession
 import com.sebrain.core.vault.VaultSwap
+import com.sebrain.ingest.InboxSettings
 import com.sebrain.ingest.ShareActivity
 import java.io.File
 import java.util.concurrent.Executors
@@ -64,7 +71,25 @@ class SeBrainApp : Application() {
         NoteIndexer { documents -> if (embedder.isAvailable) embedder.embedTitledDocuments(documents) else null }
     }
 
-    private val importer by lazy { InboxImporter(ShareActivity.inboxDir(this), session, indexer = indexer) }
+    /** Balanced mode's queue for locked-phone cognition, inside the inbox folder. */
+    val queue by lazy { CognitionQueue(File(ShareActivity.inboxDir(this), "queue")) }
+
+    /** Locked-phone cognition results, encrypted to [outboxKey], waiting for the merge. */
+    val outbox by lazy { Outbox(File(noBackupFilesDir, "outbox")) }
+    val outboxKey by lazy { OutboxKey() }
+
+    private val merger by lazy {
+        OutboxMerger(outbox, queue, { _, peer -> outboxKey.agree(peer) }, OutboxMerger.VaultTarget(session))
+    }
+
+    fun balancedMode(): Boolean = InboxSettings.mode(this) == InboxMode.BALANCED
+
+    private val importer by lazy {
+        InboxImporter(
+            ShareActivity.inboxDir(this), session, indexer = indexer, queue = queue,
+            queueFor = { keyId -> keyId == InboxMode.BALANCED.keyId && balancedMode() },
+        )
+    }
 
     /** Called on a background thread after each import, for example to refresh a screen. */
     @Volatile
@@ -81,7 +106,10 @@ class SeBrainApp : Application() {
     fun requestImport(onDone: (Status) -> Unit = {}) {
         executor.execute {
             val status = try {
+                mergeOutbox()
                 val result = importer.run()
+                // Created while unlocked: the locked path only reads its public part.
+                if (result.stoppedBy == null && balancedMode()) runCatching { outboxKey.publicKey() }
                 val problem = result.stoppedBy?.javaClass?.simpleName
                 Log.i(
                     TAG,
@@ -99,6 +127,35 @@ class SeBrainApp : Application() {
             onDone(status)
             onImported?.invoke(status)
         }
+    }
+
+    /**
+     * Merges locked-phone results into the vault, then drops queue entries that are no longer
+     * needed: expired, Strict mode, or whose capture is no longer pending. Safe to call from any
+     * thread; it does nothing while locked (K_outbox and the vault both refuse).
+     */
+    @Synchronized
+    fun mergeOutbox() {
+        val pendingEntries = outbox.size()
+        val result = if (pendingEntries == 0) null else merger.run()
+        val dropped = runCatching {
+            if (!balancedMode()) {
+                queue.clear()
+            } else {
+                session.withDatabase { db ->
+                    val store = ExtractionStore(db)
+                    queue.retainOnly { id -> store.statusBySegment(id.toString())?.second == ExtractionStore.STATUS_PENDING }
+                }
+            }
+        }.getOrElse { queue.expire() }
+        if (result == null && dropped == 0) return
+        val counts = runCatching { session.withDatabase { ExtractionStore(it).countsByStatus() } }.getOrNull()
+        Log.i(
+            TAG,
+            "outbox merge merged=${result?.merged ?: 0} alreadyDone=${result?.alreadyDone ?: 0} noCapture=${result?.noCapture ?: 0} " +
+                "quarantined=${result?.quarantined ?: 0} kept=${result?.kept ?: 0} stoppedBy=${result?.stoppedBy?.javaClass?.simpleName} " +
+                "queueDropped=$dropped queue=${queue.size()} outbox=${outbox.size()} extraction=$counts",
+        )
     }
 
     /**

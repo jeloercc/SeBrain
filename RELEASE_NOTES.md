@@ -1,9 +1,9 @@
-# SeBrain 0.1.1
+# SeBrain 0.2.0
 
-## Changes since 0.1.0
+## Changes since 0.1.1
 
-- **License:** SeBrain is now free software under the GNU General Public License v3.0 or later. The app has a new **Profile › Open source licenses** screen with SeBrain's license, a link to the source code and the notices of everything it bundles (also in `THIRD_PARTY_NOTICES.md`).
-- No other changes to the app's behaviour. Installs over 0.1.0 and keeps your vault (same signing certificate).
+- **Overnight processing while locked (Balanced mode, the default).** While the phone charges with the screen locked, SeBrain now prepares the "Suggested" section (title, people, dates, topics, tasks) of new shares, without opening your vault. The results are added to the vault the next time you unlock. Strict mode keeps processing only while the phone is unlocked.
+- Installs over 0.1.x and keeps your vault (same signing certificate). No change to the vault's format.
 
 ## About SeBrain
 
@@ -19,7 +19,7 @@ A private second brain for Android: notes like Obsidian (tags, `[[links]]`, back
   - says when your notes do not have a fact instead of guessing;
   - searches your notes by itself when it needs to, and remembers what you tell it about yourself in a pinned "About me" note;
   - writes notes for you to review ("make a note about…", "apunta que…"), Regenerate, Go deeper, suggested next questions.
-- **Background extraction:** captures shared from other apps get a read-only "Suggested" section (title, people, dates, topics, tasks).
+- **Background extraction:** captures shared from other apps get a read-only "Suggested" section (title, people, dates, topics, tasks), prepared while charging, including overnight with the phone locked (Balanced mode).
 - **Privacy:** no analytics, telemetry or crash reporting; screenshots blocked by default; the keyboard is told not to learn from what you type.
 
 ## Privacy and network
@@ -30,6 +30,13 @@ A private second brain for Android: notes like Obsidian (tags, `[[links]]`, back
   2. an external AI provider, **only if you set one up** (off by default). It receives only what you type; a note is sent only if you attach it to a message, and you see exactly what will be sent before it leaves. General questions can be routed to it automatically only if you turn that on in Settings, and questions about you, your notes and "About me" always stay on the phone.
 - With the phone's own model, nothing you ask leaves the phone, and the assistant works offline.
 - Optional: Profile › Settings › Require Tailscale makes every connection go through your tailnet.
+
+### What is exposed while the phone is locked
+
+- **The vault never opens while the phone is locked,** in either mode: its key is held by the Android Keystore, which refuses to use it until you unlock.
+- **Balanced mode (default):** shares that have not been processed yet, normally for one night and never longer than 7 days, are kept encrypted on the phone with a key that works while locked, so **SeBrain's own process can read them while the phone is locked** to prepare their suggestions. Nothing else can: they stay in SeBrain's private storage, are never backed up, and are deleted as soon as each share is processed. The results are encrypted to a separate key that only works after you unlock, and are added to the vault then.
+- **Strict mode** (Profile › Settings): shares can only be read after you unlock, and nothing is processed while the phone is locked. Switching to Strict deletes the waiting copies; the shares themselves stay in the vault.
+- Before the first unlock after a restart, SeBrain cannot run at all.
 
 ## Requirements
 
@@ -48,15 +55,15 @@ You can also download the model inside the app, under **MODELS**.
 
 ## Install
 
-Download `sebrain-0.1.1-arm64-v8a.apk` below and open it on the phone (allow installing from your browser or file manager when asked).
+Download `sebrain-0.2.0-arm64-v8a.apk` below and open it on the phone (allow installing from your browser or file manager when asked).
 
 **SHA-256 of the APK:**
 
 ```
-10c0d026eed4717f3cab9368ee38ca79cb451f9523ffb5d45117dd1ea3d8ce90
+711d0787b6eba36c4cf1f86c34041407af024df952f2df04b5800c1e8b7ee783
 ```
 
-Check it on a computer with `shasum -a 256 sebrain-0.1.1-arm64-v8a.apk` (macOS/Linux) or `certutil -hashfile sebrain-0.1.1-arm64-v8a.apk SHA256` (Windows). Signing certificate SHA-256: `6e9367f802e17fcfa7c41dc86fbfabe1d018af07c4aa653bd0a858df0fa201bf`.
+Check it on a computer with `shasum -a 256 sebrain-0.2.0-arm64-v8a.apk` (macOS/Linux) or `certutil -hashfile sebrain-0.2.0-arm64-v8a.apk SHA256` (Windows). Signing certificate SHA-256: `6e9367f802e17fcfa7c41dc86fbfabe1d018af07c4aa653bd0a858df0fa201bf`.
 
 ## Verify this download
 
@@ -68,7 +75,7 @@ Full guide: https://github.com/jeloercc/SeBrain/blob/main/docs-site/VERIFY.md
 
 ## Known limitations
 
-- **Background extraction runs only while the phone is unlocked and charging, and SeBrain is not on screen.** The vault's key is never used while the phone is locked, so nothing is processed overnight while locked; captures wait until the next time those conditions meet.
+- **Background extraction runs only while charging, and not while SeBrain is on screen.** Android decides when a locked-phone run starts; it can be delayed by many minutes, so give it a night.
 - The small on-device model can still make mistakes; answers about your own life cite the notes they come from so you can check them.
 - Saving notes from the assistant goes through a review screen; the model does not write to the vault by itself.
 - Uninstalling SeBrain deletes the vault. Export an encrypted backup first (Profile › Backup).
