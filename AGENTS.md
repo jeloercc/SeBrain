@@ -4,7 +4,7 @@
 
 - Keep notes, captures, embeddings and assistant processing on the device by default. Do not add analytics, telemetry or crash reporting, including through SDKs.
 - Route all network access through `TailnetGateway` in `:core:net`. Use HTTPS and honor the setting that requires Tailscale. No other module or dependency may open a network connection independently.
-- Network access is limited to model discovery and downloads chosen by the user, and requests to an external AI provider explicitly configured by the user. Model requests must never include note content. The provider is off by default. Send only what the user types, plus notes they explicitly attach, and show the outgoing request before sending it. Keep provider credentials encrypted with an Android Keystore key.
+- Network access is limited to model discovery and downloads chosen by the user, and requests to an external AI provider explicitly configured by the user. Requests to the model catalog or download host must never include note content. The optional AI provider is off by default. Send it only what the user types, plus notes they explicitly attach, and show the outgoing request before sending it. Keep provider credentials encrypted with an Android Keystore key.
 - Verify model files by SHA-256 before use. Use a pinned hash or the published hash for a model the user selected and confirmed. Support local file import.
 
 ## Storage, keys and native code
