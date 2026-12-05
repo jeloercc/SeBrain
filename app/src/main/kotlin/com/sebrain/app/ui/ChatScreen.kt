@@ -126,7 +126,8 @@ fun ChatScreen(state: AppState, modifier: Modifier = Modifier) {
         }
         // No language model yet: the steps to add one, instead of an error. Embedding models do not count.
         val noChatModel = state.modelHub.installed.none { !it.fileName.contains("embedding", ignoreCase = true) }
-        if (noChatModel && state.remoteProvider == null && !state.loadingModel) {
+        val showSetup = noChatModel && state.remoteProvider == null && !state.loadingModel
+        if (showSetup) {
             NoModelCard(state, Modifier.weight(1f, fill = false))
         } else state.chatProblem?.let {
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
@@ -134,19 +135,21 @@ fun ChatScreen(state: AppState, modifier: Modifier = Modifier) {
         if (state.messages.isEmpty() && state.chatProblem == null && !noChatModel) {
             EmptyState("Ask about your notes: SeBrain answers from them and from how they are linked.\nSay “make a note about…” to save an answer, linked to related notes.\n\nChats are saved, encrypted, under Chats. With the phone\u2019s own model, nothing you ask leaves the phone.")
         }
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            state = listState,
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            itemsIndexed(state.messages) { i, message ->
-                Bubble(message)
-                if (!message.fromUser && !message.isAction && message.text.isNotBlank()) {
-                    if (message.saved) {
-                        Text("✓ Note drafted: review it to save", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+        if (!showSetup || state.messages.isNotEmpty()) {
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                state = listState,
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                itemsIndexed(state.messages) { i, message ->
+                    Bubble(message)
+                    if (!message.fromUser && !message.isAction && message.text.isNotBlank()) {
+                        if (message.saved) {
+                            Text("✓ Note drafted: review it to save", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                        }
+                        if (!state.generating) ReplyActions(state, i, message, isLast = i == state.messages.lastIndex)
                     }
-                    if (!state.generating) ReplyActions(state, i, message, isLast = i == state.messages.lastIndex)
                 }
             }
         }

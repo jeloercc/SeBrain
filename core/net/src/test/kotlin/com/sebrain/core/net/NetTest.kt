@@ -3,14 +3,14 @@
 
 package com.sebrain.core.net
 
-import java.net.InetAddress
 import java.io.File
-import org.junit.Rule
-import org.junit.rules.TemporaryFolder
+import java.net.InetAddress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class NetTest {
     @get:Rule val folder = TemporaryFolder()
@@ -25,6 +25,8 @@ class NetTest {
         assertEquals(0L, HuggingFaceClient.downloadShortfall(target, 100, 60))
         assertEquals(1L, HuggingFaceClient.downloadShortfall(target, 100, 59))
         partial.writeBytes(ByteArray(100))
+        assertEquals(0L, HuggingFaceClient.downloadShortfall(target, 100, 0))
+        partial.writeBytes(ByteArray(110))
         assertEquals(0L, HuggingFaceClient.downloadShortfall(target, 100, 0))
     }
 

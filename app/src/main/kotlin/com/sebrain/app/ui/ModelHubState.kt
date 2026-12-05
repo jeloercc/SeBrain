@@ -4,6 +4,7 @@
 package com.sebrain.app.ui
 
 import android.net.Uri
+import android.text.format.Formatter
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,6 +14,7 @@ import com.sebrain.core.net.HubFile
 import com.sebrain.core.net.HubModel
 import com.sebrain.core.net.HuggingFaceClient
 import com.sebrain.core.net.TailnetGateway
+import java.io.IOException
 import kotlin.concurrent.thread
 
 /**
@@ -73,6 +75,10 @@ class ModelHubState(
             return
         }
         val model = KnownModel(file.fileName, file.sha256, "${file.repo.substringAfterLast('/')} · ${file.fileName}", file.repo)
+        storageWarning(model, file.sizeBytes)?.let {
+            hubMessage = it
+            return
+        }
         downloadProgress = 0f
         var shown = 0L
         // Keeps the network and the CPU on while the phone is locked.
@@ -103,6 +109,10 @@ class ModelHubState(
 
     /** Looks up [model] in its repository; the download starts only after [confirmDownload]. */
     fun prepareDownload(model: KnownModel) {
+        storageWarning(model)?.let {
+            hubMessage = it
+            return
+        }
         val repo = model.repo ?: run {
             hubMessage = "${model.description} is installed from a file: use IMPORT FROM FILE"
             return
@@ -122,8 +132,21 @@ class ModelHubState(
         pendingDownload = null
     }
 
+    fun storageWarning(model: KnownModel, sizeBytes: Long? = model.sizeBytes, freeBytes: Long = app.filesDir.usableSpace): String? {
+        if (sizeBytes == null) return null
+        val shortfall = HuggingFaceClient.downloadShortfall(app.models.file(model), sizeBytes, freeBytes)
+        return if (shortfall > 0) spaceMessage(shortfall) else null
+    }
+
+    private fun spaceMessage(shortfall: Long) =
+        "Free up ${Formatter.formatShortFileSize(app, shortfall)} more for this model. You can keep using notes and word search."
+
     fun importFile(uri: Uri) = network({
-        app.contentResolver.openInputStream(uri)?.let { app.models.import(it) }
+        app.contentResolver.openAssetFileDescriptor(uri, "r")?.use { asset ->
+            val shortfall = asset.length - app.filesDir.usableSpace
+            if (shortfall > 0) throw IOException(spaceMessage(shortfall))
+            app.models.import(asset.createInputStream())
+        }
     }) { model ->
         hubMessage = if (model != null) "Imported ${model.description}" else "That file is not a known model"
         refreshInstalled()

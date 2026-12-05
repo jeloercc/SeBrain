@@ -47,7 +47,7 @@ object ModelAdvisor {
         val search = if (hasTensorNpu(spec)) {
             ModelAdvice(ModelFiles.EMBEDDING_NPU, Role.SEARCH, Hardware.NPU, true, "Compiled for the Tensor G5 NPU in this phone.")
         } else {
-            ModelAdvice(ModelFiles.EMBEDDING_CPU, Role.SEARCH, Hardware.CPU, true, "Runs on the CPU of any phone.")
+            ModelAdvice(ModelFiles.EMBEDDING_CPU, Role.SEARCH, Hardware.CPU, true, "The CPU build for search by meaning.")
         }
         // On a Tensor G5 the NPU build is the default: FollowUpEvalTest (2026-11-19) gave it 27/27
         // like E4B, at 2.5 to 3 times the speed. The uncensored models stay one tap away.
@@ -68,10 +68,14 @@ object ModelAdvisor {
         )
         val e2b = ModelAdvice(
             ModelFiles.LLM_E2B_UNCENSORED, Role.CHAT, Hardware.GPU, !npu && !large,
-            if (large) "Uncensored, smaller and faster than E4B, with simpler answers." else "Fits this phone's memory.",
+            if (large) "Uncensored, smaller and faster than E4B, with simpler answers." else "The smaller chat model for phones with less memory.",
         )
         return listOfNotNull(search, npuChat.takeIf { npu }, e4b, e2b)
     }
+
+    /** The two files offered during ASK setup, with the chat model first. */
+    fun forSetup(spec: DeviceSpec): List<ModelAdvice> =
+        advise(spec).filter { it.recommended }.sortedBy { it.role != Role.CHAT }
 
     /** [installed] chat models with the ones recommended for [spec] first, in advice order otherwise. */
     fun <T : KnownModel> preferred(spec: DeviceSpec, installed: List<T>): List<T> {
