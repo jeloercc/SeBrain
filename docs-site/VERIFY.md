@@ -17,7 +17,7 @@ Two independent checks. Each one answers a different question:
 | SeBrain 0.1.1 APK (`sebrain-0.1.1-arm64-v8a.apk`) SHA-256 | `10c0d026eed4717f3cab9368ee38ca79cb451f9523ffb5d45117dd1ea3d8ce90` |
 | SeBrain 0.1.0 APK (`sebrain-0.1.0-arm64-v8a.apk`) SHA-256 | `a7ff4f8f51bf69d1d23651d1955bd53a9b163176714995300766bb4aba53c64c` |
 
-Releases: https://github.com/jeloercc/SeBrain/releases (the commands below use 0.1.0; for another version, use its file name and hash).
+Releases: https://github.com/jeloercc/SeBrain/releases (the commands below use 0.2.0; for another version, use its file name and hash).
 
 ## 1. In the browser
 
@@ -35,24 +35,24 @@ Android also protects you after the first install: an update to SeBrain installs
 
 ## 3. On a computer (command line)
 
-APK hash (macOS and Linux; on Windows use `certutil -hashfile sebrain-0.1.0-arm64-v8a.apk SHA256`):
+APK hash (macOS and Linux; on Windows use `certutil -hashfile sebrain-0.2.0-arm64-v8a.apk SHA256`):
 
 ```sh
-shasum -a 256 sebrain-0.1.0-arm64-v8a.apk
-# a7ff4f8f51bf69d1d23651d1955bd53a9b163176714995300766bb4aba53c64c  sebrain-0.1.0-arm64-v8a.apk
+shasum -a 256 sebrain-0.2.0-arm64-v8a.apk
+# 711d0787b6eba36c4cf1f86c34041407af024df952f2df04b5800c1e8b7ee783  sebrain-0.2.0-arm64-v8a.apk
 ```
 
 Or, with `SHA256SUMS` from the release page in the same folder as the APK:
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-# sebrain-0.1.0-arm64-v8a.apk: OK
+# sebrain-0.2.0-arm64-v8a.apk: OK
 ```
 
 Signing certificate, with `apksigner` from the Android SDK build tools:
 
 ```sh
-apksigner verify --print-certs sebrain-0.1.0-arm64-v8a.apk
+apksigner verify --print-certs sebrain-0.2.0-arm64-v8a.apk
 # Signer #1 certificate SHA-256 digest: 6e9367f802e17fcfa7c41dc86fbfabe1d018af07c4aa653bd0a858df0fa201bf
 ```
 
