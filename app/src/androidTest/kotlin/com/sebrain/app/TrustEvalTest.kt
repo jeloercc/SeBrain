@@ -73,7 +73,8 @@ class TrustEvalTest {
         val installed = chat.languageModels()
         assumeTrue("no language model is installed", installed.isNotEmpty())
         val wanted = arguments.getString("model")
-        val model = installed.firstOrNull { wanted != null && it.fileName.contains(wanted, ignoreCase = true) } ?: installed.first()
+        val model = installed.firstOrNull { wanted == null || it.fileName.contains(wanted, ignoreCase = true) }
+            ?: error("Requested chat model is not installed: $wanted")
         embedder = TextEmbedder(context, models)
         vault = TestVault(context, "trust_${System.nanoTime()}")
         val indexer = NoteIndexer { docs -> if (embedder.isAvailable) embedder.embedTitledDocuments(docs) else null }

@@ -49,7 +49,8 @@ class ExtractionEvalTest {
         val models = chat.languageModels()
         assumeTrue("no language model is installed", models.isNotEmpty())
         val wanted = InstrumentationRegistry.getArguments().getString("model")
-        val model = models.firstOrNull { wanted != null && it.fileName.contains(wanted, ignoreCase = true) } ?: models.first()
+        val model = models.firstOrNull { wanted == null || it.fileName.contains(wanted, ignoreCase = true) }
+            ?: error("Requested chat model is not installed: $wanted")
         val loadStart = System.nanoTime()
         chat.load(model)
         log("eval extraction model=${model.fileName} backend=${chat.backend} load=%.1f s".format((System.nanoTime() - loadStart) / 1e9))
