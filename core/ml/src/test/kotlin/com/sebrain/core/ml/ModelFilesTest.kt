@@ -4,6 +4,8 @@
 package com.sebrain.core.ml
 
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,6 +16,15 @@ import org.junit.Test
 class ModelFilesTest {
     private val dir: File = Files.createTempDirectory("models").toFile()
     private val models = ModelFiles(dir)
+
+    @Test
+    fun interruptedImportReleasesTemporaryStorage() {
+        val stream = object : InputStream() {
+            override fun read(): Int = throw IOException("Import interrupted")
+        }
+        assertThrows(IOException::class.java) { models.import(stream) }
+        assertEquals(emptyList<String>(), dir.list()!!.toList())
+    }
 
     @Test
     fun unknownContentIsRejectedAndNothingIsKept() {

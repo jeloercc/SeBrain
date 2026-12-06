@@ -39,8 +39,12 @@ class HuggingFaceClient(private val gateway: TailnetGateway) {
      */
     fun download(file: HubFile, target: File, onProgress: (Long, Long) -> Unit = { _, _ -> }) = synchronized(LOCK) {
         target.parentFile?.mkdirs()
-        val partial = File(target.path + ".part")
-        if (partial.length() > file.sizeBytes) partial.delete()
+        val partial = partialFile(target)
+        if (partial.length() > file.sizeBytes && !partial.delete()) throw IOException("Could not restart the partial download")
+        val directory = target.absoluteFile.parentFile ?: throw IOException("Missing model directory")
+        if (downloadShortfall(target, file.sizeBytes, directory.usableSpace) > 0) {
+            throw IOException("Not enough free storage to finish this download")
+        }
         var attempt = 0
         while (partial.length() < file.sizeBytes) {
             try {
@@ -113,6 +117,14 @@ class HuggingFaceClient(private val gateway: TailnetGateway) {
     }
 
     companion object {
+        private fun partialFile(target: File) = File(target.path + ".part")
+
+        /** A partial download is resumed, or its space is reclaimed if it exceeds the expected size. */
+        fun downloadShortfall(target: File, sizeBytes: Long, freeBytes: Long): Long {
+            val additionalBytes = (sizeBytes - partialFile(target).length()).coerceAtLeast(0)
+            return (additionalBytes - freeBytes).coerceAtLeast(0)
+        }
+
         private const val HOST = "https://huggingface.co"
         private const val API = "$HOST/api/models"
         private val MODEL_EXTENSIONS = listOf(".litertlm")

@@ -13,6 +13,30 @@ class ModelAdviceTest {
     private val gib = 1L shl 30
 
     @Test
+    fun `every recommended file has a download source for this device`() {
+        for (chip in listOf("Tensor G5", "Snapdragon 8")) {
+            val advice = ModelAdvisor.advise(DeviceSpec("Phone", chip, 8 * gib, 8 * gib))
+            val search = advice.single { it.recommended && it.role == Role.SEARCH }.model
+            assertEquals("litert-community/embeddinggemma-2-text-270m-litert-lm", search.repo)
+        }
+    }
+
+    @Test
+    fun `ASK setup shows the same recommended files as Profile with chat first`() {
+        val cases = listOf(
+            Triple(DeviceSpec("Pixel", "Tensor G5", 11 * gib, 8 * gib), ModelFiles.LLM_E2B_TENSOR_G5, ModelFiles.EMBEDDING_NPU),
+            Triple(DeviceSpec("Phone", "Snapdragon 8", 12 * gib, 8 * gib), ModelFiles.LLM_E4B_ABLITERATED, ModelFiles.EMBEDDING_CPU),
+            Triple(DeviceSpec("Phone", "Snapdragon 8", 6 * gib, 0), ModelFiles.LLM_E2B_UNCENSORED, ModelFiles.EMBEDDING_CPU),
+        )
+        for ((device, chat, search) in cases) {
+            val setup = ModelAdvisor.forSetup(device)
+            assertEquals(listOf(chat, search), setup.map { it.model })
+            assertEquals(ModelAdvisor.advise(device).filter { it.recommended }.toSet(), setup.toSet())
+            assertTrue(setup.all { (it.model.sizeBytes ?: 0L) > 0 && !it.model.repo.isNullOrBlank() })
+        }
+    }
+
+    @Test
     fun `a Pixel 10 gets the NPU search model and the NPU chat model`() {
         // The Pixel 10 (12 GB) reports about 10.9 GiB to Android.
         val advice = ModelAdvisor.advise(DeviceSpec("Pixel 10", "Tensor G5", 11_465_608L * 1024, 40 * gib))

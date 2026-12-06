@@ -3,13 +3,33 @@
 
 package com.sebrain.core.net
 
+import java.io.File
 import java.net.InetAddress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class NetTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    @Test
+    fun downloadChecksOnlyTheAdditionalStorageNeeded() {
+        val target = File(folder.root, "demo.litertlm")
+        assertEquals(40L, HuggingFaceClient.downloadShortfall(target, 100, 60))
+        assertEquals(0L, HuggingFaceClient.downloadShortfall(target, 100, 100))
+        val partial = File(folder.root, "demo.litertlm.part")
+        partial.writeBytes(ByteArray(40))
+        assertEquals(0L, HuggingFaceClient.downloadShortfall(target, 100, 60))
+        assertEquals(1L, HuggingFaceClient.downloadShortfall(target, 100, 59))
+        partial.writeBytes(ByteArray(100))
+        assertEquals(0L, HuggingFaceClient.downloadShortfall(target, 100, 0))
+        partial.writeBytes(ByteArray(110))
+        assertEquals(0L, HuggingFaceClient.downloadShortfall(target, 100, 0))
+    }
+
     private fun tailnet(address: String) = TailnetAddresses.isTailnet(InetAddress.getByName(address))
 
     @Test
