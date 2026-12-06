@@ -3,6 +3,7 @@
 
 package com.sebrain.core.vault
 
+import android.content.pm.PackageManager
 import android.security.keystore.KeyProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -74,7 +75,12 @@ class VaultSessionTest {
         }
         assertEquals(65L, blobFile.length())
         assertEquals("SBDK", String(blobFile.readBytes(), 0, 4, Charsets.US_ASCII))
-        assertEquals(KeyProperties.SECURITY_LEVEL_STRONGBOX, wrapKey.securityLevel())
+        val expectedLevel = if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)) {
+            KeyProperties.SECURITY_LEVEL_STRONGBOX
+        } else {
+            KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT
+        }
+        assertEquals(expectedLevel, wrapKey.securityLevel())
         val header = databaseFile.readBytes().copyOf(16)
         assertFalse(header.contentEquals("SQLite format 3\u0000".toByteArray()))
     }

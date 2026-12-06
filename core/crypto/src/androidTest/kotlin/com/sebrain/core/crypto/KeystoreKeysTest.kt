@@ -3,8 +3,10 @@
 
 package com.sebrain.core.crypto
 
+import android.content.pm.PackageManager
 import android.security.keystore.KeyProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import java.security.MessageDigest
 import java.util.UUID
 import org.junit.After
@@ -34,12 +36,44 @@ class KeystoreKeysTest {
         outbox.delete()
     }
 
-    /** K_outbox: StrongBox, read without being created, and entries round-trip while unlocked. */
+    private fun assertKeyBacking(actual: Int?, requiresEcdh: Boolean = false) {
+        val pm = InstrumentationRegistry.getInstrumentation().targetContext.packageManager
+        val expected = expectedKeyLevels(
+            pm.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE),
+            pm.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE, 100),
+            requiresEcdh,
+        )
+        assertTrue("Expected hardware security level $expected, got $actual", actual in expected)
+    }
+
+    private fun expectedKeyLevels(hasStrongBox: Boolean, hasStrongBoxEcdh: Boolean, requiresEcdh: Boolean) = when {
+        !hasStrongBox -> setOf(KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT)
+        // Version 100 guarantees P-256 key agreement. Older StrongBox can fall back to TEE.
+        requiresEcdh && !hasStrongBoxEcdh -> setOf(
+            KeyProperties.SECURITY_LEVEL_STRONGBOX,
+            KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT,
+        )
+        else -> setOf(KeyProperties.SECURITY_LEVEL_STRONGBOX)
+    }
+
     @Test
-    fun outboxKeyIsStrongBoxAndReadsItsEntries() {
+    fun onlyHardwareLevelsQualifyForEachCapability() {
+        val tee = KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT
+        val strongBox = KeyProperties.SECURITY_LEVEL_STRONGBOX
+        for (ecdh in listOf(false, true)) {
+            assertEquals(setOf(tee), expectedKeyLevels(hasStrongBox = false, hasStrongBoxEcdh = false, requiresEcdh = ecdh))
+            assertEquals(setOf(strongBox), expectedKeyLevels(hasStrongBox = true, hasStrongBoxEcdh = true, requiresEcdh = ecdh))
+        }
+        assertEquals(setOf(strongBox), expectedKeyLevels(hasStrongBox = true, hasStrongBoxEcdh = false, requiresEcdh = false))
+        assertEquals(setOf(strongBox, tee), expectedKeyLevels(hasStrongBox = true, hasStrongBoxEcdh = false, requiresEcdh = true))
+    }
+
+    /** Reading the outbox key never creates it, and entries round-trip while unlocked. */
+    @Test
+    fun outboxKeyIsHardwareBackedAndReadsItsEntries() {
         assertNull("the locked path never creates the key", outbox.publicKeyOrNull())
         val public = outbox.publicKey()
-        assertEquals(KeyProperties.SECURITY_LEVEL_STRONGBOX, outbox.securityLevel())
+        assertKeyBacking(outbox.securityLevel(), requiresEcdh = true)
         assertArrayEquals(public.encoded, outbox.publicKeyOrNull()!!.encoded)
         val id = UUID.randomUUID()
         val blob = OutboxEntryCodec.encrypt("result".toByteArray(), public, outbox.keyId, id)
@@ -55,13 +89,13 @@ class KeystoreKeysTest {
     private fun sha256(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
 
     @Test
-    fun inboxKeysAreStrongBoxAndStable() {
+    fun inboxKeysAreHardwareBackedAndStable() {
         for (key in listOf(strict, balanced)) {
             assertFalse(key.exists())
             assertNull(key.securityLevel())
             val public = key.publicKey()
             assertTrue(key.exists())
-            assertEquals(KeyProperties.SECURITY_LEVEL_STRONGBOX, key.securityLevel())
+            assertKeyBacking(key.securityLevel(), requiresEcdh = true)
             assertArrayEquals("the pair must not be regenerated", public.encoded, key.publicKey().encoded)
         }
         assertFalse(strict.publicKey().encoded.contentEquals(balanced.publicKey().encoded))
@@ -98,7 +132,7 @@ class KeystoreKeysTest {
         val digest = sha256("same text")
         val tag = dedup.tag(digest)
         assertEquals(32, tag.size)
-        assertEquals(KeyProperties.SECURITY_LEVEL_STRONGBOX, dedup.securityLevel())
+        assertKeyBacking(dedup.securityLevel())
         assertArrayEquals(tag, dedup.tag(digest))
         assertArrayEquals("a new instance uses the same key", tag, DedupKey("test_dedup$suffix").tag(digest))
         assertFalse(tag.contentEquals(dedup.tag(sha256("other text"))))

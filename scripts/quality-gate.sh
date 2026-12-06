@@ -10,14 +10,18 @@
 # Usage: scripts/quality-gate.sh <serial> [chat model file in tools/models]
 set -u
 
-SERIAL=$1
-MODEL=${2:-gemma-4-E2B-it_Google_Tensor_G5.litertlm}
+[ "$#" -ge 1 ] && [ "$#" -le 2 ] || { echo "Usage: $0 <serial> [chat model file]" >&2; exit 2; }
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 
 # name:floor, as the evaluations print name=got/total.
 FLOORS="found:22 cited:22 honest:5 general:6 right:15"
 
-OUT=$(sh "$ROOT/scripts/run-trust-eval.sh" "$SERIAL" "$MODEL" 2>&1; sh "$ROOT/scripts/run-model-eval.sh" ToolCallEvalTest "$SERIAL" "$MODEL" 2>&1)
+if ! OUT=$(sh "$ROOT/scripts/run-trust-eval.sh" "$@" 2>&1 &&
+    sh "$ROOT/scripts/run-model-eval.sh" ToolCallEvalTest "$@" 2>&1); then
+    printf '%s\n' "$OUT" >&2
+    echo "QUALITY GATE: FAIL (incomplete evaluation)" >&2
+    exit 1
+fi
 echo "$OUT" | grep -E "eval trust .*found=|eval tools .*right=|not finish|locked|not found"
 
 status=0

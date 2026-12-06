@@ -10,10 +10,20 @@ Requirements: JDK 21, Android SDK API 37, Android NDK `30.0.16248370`, and the G
 ./gradlew :app:assembleDebug        # debug build; installs beside the release as com.sebrain.app.debug
 ./gradlew test                      # unit tests
 ./gradlew :app:assembleRelease && scripts/check-release-privacy.sh
-scripts/run-phone-tests.sh <serial> # device tests on a connected Pixel
+scripts/run-phone-tests.sh <serial> # device tests on an unlocked Android 16+ arm64 phone
 scripts/quality-gate.sh <serial>    # assistant quality gate: run before changing prompts, routing, search or the default model
 python3 -I scripts/third-party-notices.py   # regenerate THIRD_PARTY_NOTICES.md after changing dependencies
 ```
+
+The model evaluations install the debug app and its test APK. Put the recommended chat and
+embedding files from Profile in `tools/models/`. The runner asks the connected phone which
+files to use. Pass a chat filename to `scripts/quality-gate.sh <serial> [chat file]` to
+compare another model. The same quality thresholds apply to every phone.
+
+Hardware-key tests check the device's advertised StrongBox capabilities and the backing
+reported for each key. Run them on a physical phone with hardware-backed Keystore.
+A software-only emulator can exercise model selection. Run the host-side model runner tests with
+`python3 scripts/tests/test_model_eval.py`.
 
 ## Rules every change must follow
 
